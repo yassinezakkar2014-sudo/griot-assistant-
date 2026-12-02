@@ -371,7 +371,8 @@ export class CelestialEye {
         d.shake = 2.5;
         n++;
       }
-    bus.emit("toast", { text: n ? `👐 Rafale de paumes : ${n * 16} coups portés !` : "👐 Rafale de paumes ! (approche-toi des mannequins du dojo)" });
+    G.pvp?.melee(5, 26, "paumes");
+    bus.emit("toast", { text: n ? `👐 Rafale de paumes : ${n * 16} coups portés !` : "👐 Rafale de paumes !" });
   }
 
   /** Rotation céleste : tourbillon d'énergie en dôme, repousse les mannequins autour. */

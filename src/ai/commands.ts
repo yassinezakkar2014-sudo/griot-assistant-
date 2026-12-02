@@ -61,6 +61,8 @@ function clause(raw: string): Intent | null {
   if (/\b(course|contre la montre|chrono)\b/.test(t) && !/\b(courses? au|faire les courses|eclair)\b/.test(t)) return { action: "race", target: /\b(aerienne|ciel|anneaux|vaisseau)\b/.test(t) ? "ciel" : /\b(mer|bateau|yacht)\b/.test(t) ? "mer" : /\b(arrete|stop|abandonne)\b/.test(t) ? "stop" : "route" };
   if (/\b(visite guidee|fais.moi visiter|visite du royaume|guide.moi|fais.moi la visite|stop visite|arrete la visite)\b/.test(t)) return { action: "tour", target: /\b(stop|arrete)\b/.test(t) ? "stop" : "start" };
 
+  // --- PvP entre amis ---
+  if (/\b(pvp|arene|duel|combat entre amis|joueur contre joueur)\b/.test(t)) return { action: "pvp", target: /\b(desactiv\w*|arrete|coupe|stop|enleve)\b/.test(t) ? "off" : /\b(arene|va|emmene|teleport\w*)\b/.test(t) ? "arena" : "on" };
   // --- Œil Céleste ---
   if (/\b(oeil celeste|byakugan|byakugane|vision celeste|active (mes|tes|les) yeux|vois a travers les murs)\b/.test(t)) return { action: "eye", target: /\b(desactiv\w*|arrete|coupe|eteins|stop)\b/.test(t) ? "off" : "on" };
   if (/\b(rafale de paumes|paumes)\b/.test(t)) return { action: "eye", target: "palms" };
