@@ -480,7 +480,7 @@ export class CelestialEye {
           }
       // amis qui utilisent l'Œil Céleste / identité secrète : on l'affiche sur leur avatar
       (r as any).body?.celestial?.(!!(r as any).state?.ey);
-      (r as any).body?.setMask?.(!!(r as any).state?.mk);
+      (r as any).body?.setMask?.(!!((r as any).state?.mk || (r as any).state?.pk));
     }
     this.hideUpdate();
     // mannequins qui tremblent

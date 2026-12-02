@@ -288,7 +288,7 @@ export class Pvp {
   private takeHit(from: string, name: string, dmg: number, kind: string) {
     if (!this.on || this.inv > 0 || this.hp <= 0) return;
     const shield = (G.armor as any)?.shieldT > 0;
-    const real = Math.max(1, Math.min(40, dmg)) * (shield ? 0.4 : 1) * (G.armor?.worn ? 0.7 : 1);
+    const real = Math.max(1, Math.min(40, dmg)) * (shield ? 0.4 : 1) * (G.armor?.worn ? 0.7 : 1) * (G.peacock?.damageFactor() ?? 1);
     this.hp = Math.max(0, this.hp - real);
     this.flash.classList.remove("hit");
     void this.flash.offsetWidth;
@@ -320,7 +320,7 @@ export class Pvp {
     this.inv = Math.max(0, this.inv - dt);
     const inp = G.input;
     if (this.on && G.mode === "foot") {
-      if (inp.hit("KeyQ", "Mouse0")) this.shoot();
+      if (inp.hit("KeyQ", "Mouse0") && !G.peacock?.active) this.shoot();
       if (inp.hit("KeyF")) this.punch();
     }
     // projectiles

@@ -61,6 +61,13 @@ function clause(raw: string): Intent | null {
   if (/\b(course|contre la montre|chrono)\b/.test(t) && !/\b(courses? au|faire les courses|eclair)\b/.test(t)) return { action: "race", target: /\b(aerienne|ciel|anneaux|vaisseau)\b/.test(t) ? "ciel" : /\b(mer|bateau|yacht)\b/.test(t) ? "mer" : /\b(arrete|stop|abandonne)\b/.test(t) ? "stop" : "route" };
   if (/\b(visite guidee|fais.moi visiter|visite du royaume|guide.moi|fais.moi la visite|stop visite|arrete la visite)\b/.test(t)) return { action: "tour", target: /\b(stop|arrete)\b/.test(t) ? "stop" : "start" };
 
+  // --- Paonne Royale (héroïne au thème du paon) ---
+  if (/\b(mayura|paonne|paon|plumes? de paon|transforme.moi en paon)\b/.test(t)) {
+    if (/\b(creature|sentimonstre|allie|invoque)\b/.test(t)) return { action: "peacock", target: "summon" };
+    if (/\b(eventail|lance)\b/.test(t)) return { action: "peacock", target: "fan" };
+    if (/\b(roue|protege|bouclier)\b/.test(t)) return { action: "peacock", target: "wheel" };
+    return { action: "peacock", target: /\b(detransform\w*|enleve|arrete|stop)\b/.test(t) ? "off" : "on" };
+  }
   // --- PvP entre amis ---
   if (/\b(pvp|arene|duel|combat entre amis|joueur contre joueur)\b/.test(t)) return { action: "pvp", target: /\b(desactiv\w*|arrete|coupe|stop|enleve)\b/.test(t) ? "off" : /\b(arene|va|emmene|teleport\w*)\b/.test(t) ? "arena" : "on" };
   // --- Œil Céleste ---

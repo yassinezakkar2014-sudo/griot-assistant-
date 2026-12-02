@@ -45,6 +45,8 @@ export interface NetState {
   mk?: number;
   /** Sceaux célestes trouvés (mission d'équipe) */
   sc?: string[];
+  /** transformé en Paonne Royale */
+  pk?: number;
   /** PvP : [PV, K.O. donnés, K.O. subis, invulnérable] */
   pv?: number[];
   /** cache-cache lancé : [début] */
@@ -500,6 +502,7 @@ export class Multiplayer {
       ...(G.player.secret ? { mk: 1 } : {}),
       ...(G.eye?.netState() ?? {}),
       ...(G.pvp?.netState() ?? {}),
+      ...(G.peacock?.netState() ?? {}),
       m: pl.sitting ? "sit" : G.mode,
       p: [r2(pl.position.x), r2(pl.position.y), r2(pl.position.z)],
       y: r2(pl.body.root.rotation.y),
