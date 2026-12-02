@@ -482,6 +482,16 @@ export async function runAction(action: string, target?: string | null): Promise
     }
     case "tour":
       return String(target) === "stop" ? G.tour.stop() : G.tour.start();
+    case "peacock": {
+      const n = String(target ?? "on");
+      const pk = G.peacock;
+      if (n === "summon") return pk.summon(), "Créature-plume invoquée !";
+      if (n === "fan") return pk.throwFan(), "Éventail-lames !";
+      if (n === "wheel") return pk.wheel(), "Roue de plumes !";
+      if (G.mode !== "foot") return "La transformation se fait à pied.";
+      pk.toggle(n !== "off");
+      return pk.active ? "Transformation : Paonne Royale ! Éventail-lames, roue de plumes, créature-plume et vol plané." : "Détransformation.";
+    }
     case "pvp": {
       const n = String(target ?? "on");
       if (n === "arena") return G.pvp.enterArena();
