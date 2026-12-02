@@ -19,6 +19,7 @@ import type { Weather, Fireworks } from "./game/weather";
 import type { Traffic, Treasure, ThemePark, Races, Tour } from "./game/leisure";
 import type { Yacht } from "./game/megayacht";
 import type { YachtCabin } from "./game/yachtcabin";
+import type { CelestialEye } from "./game/celestialeye";
 import type { EmoteWheel } from "./ui/emotes";
 import type { ActionMenu } from "./ui/actions";
 import type { Gamepads } from "./engine/gamepad";
@@ -63,6 +64,7 @@ export interface GameContext {
   park: ThemePark;
   yacht: Yacht;
   yachtCabin: YachtCabin;
+  eye: CelestialEye;
   emotes: EmoteWheel;
   actions: ActionMenu;
   gamepad: Gamepads;

@@ -30,6 +30,20 @@ export class Player {
   speedMul = 1;
   /** emote en cours (id, début) — annulée dès qu'on bouge */
   emoteState: { id: string; t0: number } | null = null;
+  /** Pose animée sans bulle (méditation, rafale de paumes, rotation céleste). */
+  pose(id: string) {
+    if (G.mode !== "foot") return false;
+    this.emoteState = { id, t0: performance.now() };
+    return true;
+  }
+  /** identité secrète : pseudo caché aux autres joueurs, masque sur les yeux */
+  secret = false;
+  setSecret(on: boolean) {
+    this.secret = on;
+    this.body.setMask(on);
+  }
+  /** champ de vision imposé (zoom de l'Œil Céleste) */
+  fovOverride: number | null = null;
   emote(id: string) {
     const e = EMOTES.find((x) => x.id === id);
     if (!e || G.mode !== "foot") return false;
@@ -193,8 +207,8 @@ export class Player {
     }
     // effet éclair : champ de vision élargi
     const sp = Math.hypot(this.velocity.x, this.velocity.z);
-    const wantFov = this.superSpeed && sp > 12 ? Math.min(98, 70 + sp * 0.25) : 70;
-    if (this.superSpeed || G.camera.fov !== 70) {
+    const wantFov = this.fovOverride ?? (this.superSpeed && sp > 12 ? Math.min(98, 70 + sp * 0.25) : 70);
+    if (this.superSpeed || this.fovOverride || G.camera.fov !== 70) {
       G.camera.fov = Math.abs(G.camera.fov - wantFov) < 0.05 ? wantFov : damp(G.camera.fov, wantFov, 4, dt);
       G.camera.updateProjectionMatrix();
     }
@@ -240,10 +254,14 @@ export class Player {
     this.body.animate(dt, this.moveSpeed, !this.onGround);
     if (this.emoteState) {
       const et = (performance.now() - this.emoteState.t0) / 1000;
-      if (this.moveSpeed > 0.6 || !this.onGround || et > (this.emoteState.id === "dance" ? 30 : 5)) {
+      const long = this.emoteState.id === "dance" || this.emoteState.id === "meditate" ? 600 : this.emoteState.id === "palm" || this.emoteState.id === "spin" ? 2.6 : 5;
+      if (this.moveSpeed > 0.6 || !this.onGround || et > long) {
         this.emoteState = null;
         this.body.clearEmote();
-      } else this.body.emote(this.emoteState.id, et);
+      } else {
+        this.body.emote(this.emoteState.id, et);
+        if (this.emoteState.id === "spin") this.body.root.rotation.y += dt * 16;
+      }
     }
     this.updateCamera(dt);
 

@@ -43,6 +43,7 @@ import { Weather, Fireworks } from "./game/weather";
 import { Traffic, Treasure, ThemePark, Races, Tour, LEISURE_PLACES } from "./game/leisure";
 import { Yacht } from "./game/megayacht";
 import { YachtCabin } from "./game/yachtcabin";
+import { CelestialEye } from "./game/celestialeye";
 import { buildLandmarks } from "./world/landmarks";
 import { Realism } from "./engine/realism";
 import { EmoteWheel } from "./ui/emotes";
@@ -232,6 +233,9 @@ async function boot() {
   G.yacht.build();
   G.yachtCabin = new YachtCabin();
   G.yachtCabin.build();
+  G.eye = new CelestialEye();
+  G.eye.build();
+  PLACES.push({ id: "dojo", name: "le Dojo céleste", pos: () => G.eye.dojoPos.clone(), outdoor: true });
   G.races = new Races();
   G.races.build();
   G.tour = new Tour();
@@ -429,6 +433,7 @@ async function boot() {
       ui.shake = Math.max(0, ui.shake - dt * 1.5);
     }
     G.env.render();
+    G.eye?.afterRender();
     (window as any).__afterRender?.(); // capture vidéo (TikTok) juste après le rendu
     G.input.endFrame();
   };

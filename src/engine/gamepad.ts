@@ -48,7 +48,7 @@ export class Gamepads {
       case 7: return vehicle ? "KeyW" : G.armor?.worn || G.mecha?.active ? "KeyG" : null;
       case 8: return "KeyM";
       case 9: return modal ? "Escape" : "KeyP";
-      case 10: return "ShiftLeft";
+      case 10: return mode === "foot" ? "KeyO" : "ShiftLeft";
       case 11: return "KeyV";
       case 12: return menu ? "ArrowUp" : "KeyT";
       case 13: return menu ? "ArrowDown" : "KeyH";

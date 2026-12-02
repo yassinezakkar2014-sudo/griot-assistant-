@@ -1505,7 +1505,7 @@ export class UI {
         m === "ship" ? K("Souris", "Diriger") + K("W / S", "Poussée") + K("Espace / C", "Monter / descendre")
         : m === "car" || m === "boat" ? K("W / S", "Avancer / freiner") + K("A / D", "Tourner")
         : m === "ride" ? ""
-        : K("ZQSD", "Bouger") + K("Souris", "Regarder") + K("Espace", "Sauter");
+        : K("ZQSD", "Bouger") + K("Souris", "Regarder") + K("Espace", "Sauter") + K("O", "👁 Œil Céleste");
       html =
         `<div class="kh-title">⌨ Touches</div>` +
         move +
