@@ -58,7 +58,20 @@ function list(): Act[] {
       ...common
     ];
   if (mode === "ride") return [{ icon: "⇲", label: "Descendre", key: "KeyE" }, ...common];
+  const eye = G.eye?.active;
   const foot: Act[] = [
+    { icon: "👁", label: eye ? "Désactiver l'Œil Céleste" : "Œil Céleste", key: "KeyO" },
+    ...(eye
+      ? [
+          { icon: "🔭", label: "Zoom lointain", key: "KeyZ" },
+          { icon: "👐", label: "Rafale de paumes", key: "KeyR" },
+          { icon: "🌀", label: "Rotation céleste", key: "KeyC" }
+        ]
+      : []),
+    { icon: "🧘", label: "Méditer (recharger l'énergie)", fn: () => G.eye.meditate() },
+    { icon: "🔱", label: "Mission d'équipe : Sceaux célestes", fn: () => bus.emit("toast", { text: G.eye.sealHint() }) },
+    { icon: "🙈", label: "Lancer un cache-cache", fn: () => bus.emit("toast", { text: G.eye.startHide() }) },
+    { icon: "🎭", label: G.player.secret ? "Retirer l'identité secrète" : "Identité secrète", fn: () => (G.player.setSecret(!G.player.secret), bus.emit("toast", { text: G.player.secret ? "🎭 Identité secrète : les autres joueurs voient « Héros masqué »." : "Identité révélée." })) },
     { icon: "⚡", label: "Super vitesse", key: "KeyU" },
     { icon: "😀", label: "Emotes", key: "KeyB" },
     { icon: "🎥", label: "Vue 1re / 3e personne", key: "KeyV" }

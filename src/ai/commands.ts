@@ -61,6 +61,15 @@ function clause(raw: string): Intent | null {
   if (/\b(course|contre la montre|chrono)\b/.test(t) && !/\b(courses? au|faire les courses|eclair)\b/.test(t)) return { action: "race", target: /\b(aerienne|ciel|anneaux|vaisseau)\b/.test(t) ? "ciel" : /\b(mer|bateau|yacht)\b/.test(t) ? "mer" : /\b(arrete|stop|abandonne)\b/.test(t) ? "stop" : "route" };
   if (/\b(visite guidee|fais.moi visiter|visite du royaume|guide.moi|fais.moi la visite|stop visite|arrete la visite)\b/.test(t)) return { action: "tour", target: /\b(stop|arrete)\b/.test(t) ? "stop" : "start" };
 
+  // --- Œil Céleste ---
+  if (/\b(oeil celeste|byakugan|byakugane|vision celeste|active (mes|tes|les) yeux|vois a travers les murs)\b/.test(t)) return { action: "eye", target: /\b(desactiv\w*|arrete|coupe|eteins|stop)\b/.test(t) ? "off" : "on" };
+  if (/\b(rafale de paumes|paumes)\b/.test(t)) return { action: "eye", target: "palms" };
+  if (/\b(rotation celeste|tourbillon)\b/.test(t)) return { action: "eye", target: "spin" };
+  if (/\b(medite|mediter|meditation)\b/.test(t)) return { action: "eye", target: "meditate" };
+  if (/\b(sceaux?|sceau celeste|mission d equipe)\b/.test(t)) return { action: "eye", target: "seals" };
+  if (/\b(cache.cache)\b/.test(t)) return { action: "eye", target: "hide" };
+  if (/\b(identite secrete|masque.moi|cache mon (nom|pseudo)|incognito)\b/.test(t)) return { action: "eye", target: "secret" };
+  if (/\bdojo\b/.test(t)) return { action: "teleport", target: "dojo" };
   // --- suite royale du méga-yacht ---
   if (/\b(cabine|suite|chambre)\b/.test(t) && /\b(yacht|bateau|etoile royale)\b/.test(t)) return { action: "cabin", target: (/\b(sors|sortir|quitte|quitter)\b/.test(t) ? "sors " : "") + "yacht" };
   // --- cabine habitable du Royal Talon ---

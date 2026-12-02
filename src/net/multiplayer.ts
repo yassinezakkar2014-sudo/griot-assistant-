@@ -39,6 +39,14 @@ export interface NetState {
   sp?: string;
   /** décoration du palais (envoyée régulièrement ; la plus récente gagne) */
   dk?: { v: number; t: string; i: [any, number, number, number, number][] };
+  /** Œil Céleste actif */
+  ey?: number;
+  /** identité secrète (masque) */
+  mk?: number;
+  /** Sceaux célestes trouvés (mission d'équipe) */
+  sc?: string[];
+  /** cache-cache lancé : [début] */
+  hs?: number[];
   /** emote en cours : [id, horodatage] */
   em?: [string, number];
 }
@@ -486,7 +494,9 @@ export class Multiplayer {
     const sh = G.ship;
     const shipOut = true;
     return {
-      n: this.name,
+      n: G.player.secret ? "🎭 Héros masqué" : this.name,
+      ...(G.player.secret ? { mk: 1 } : {}),
+      ...(G.eye?.netState() ?? {}),
       m: pl.sitting ? "sit" : G.mode,
       p: [r2(pl.position.x), r2(pl.position.y), r2(pl.position.z)],
       y: r2(pl.body.root.rotation.y),

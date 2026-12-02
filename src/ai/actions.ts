@@ -482,6 +482,22 @@ export async function runAction(action: string, target?: string | null): Promise
     }
     case "tour":
       return String(target) === "stop" ? G.tour.stop() : G.tour.start();
+    case "eye": {
+      const n = String(target ?? "on");
+      const e = G.eye;
+      if (n === "palms") return e.palms(), "Rafale de paumes !";
+      if (n === "spin") return e.spin(), "Rotation céleste !";
+      if (n === "meditate") return e.meditate(), "Méditation : l'énergie céleste se recharge.";
+      if (n === "seals") return e.sealHint();
+      if (n === "hide") return e.startHide();
+      if (n === "secret") {
+        G.player.setSecret(!G.player.secret);
+        return G.player.secret ? "Identité secrète activée : les autres joueurs voient « Héros masqué »." : "Identité révélée.";
+      }
+      if (G.mode !== "foot") return "L'Œil Céleste s'active à pied.";
+      e.toggle(n !== "off");
+      return e.active ? "Œil Céleste activé : je vois à travers les murs, à 360 degrés et très loin." : "Œil Céleste désactivé.";
+    }
     case "faceid":
       bus.emit("ui:faceid");
       return "Voici la reconnaissance faciale des administrateurs (2 maximum). Les visages restent sur cet appareil.";

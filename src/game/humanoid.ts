@@ -138,6 +138,7 @@ export class Humanoid {
     this.shoes.color.setHex(l.shoes);
     this.hairMat.color.setHex(l.hairColor);
     this.iris.color.setHex(l.eyes);
+    if (this.celestialOn) this.iris.color.setHex(0xe9e6f5);
     const H = this.hairMat;
     const add = (g: THREE.Group, geo: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => this.addMesh(g, geo, m, x, y, z);
     // ---- coiffure
@@ -365,6 +366,35 @@ export class Humanoid {
         R.lower.rotation.z = -1.6 - s * 0.15;
         this.torso.rotation.y = Math.sin(t * 2) * 0.25;
         break;
+      case "meditate":
+        this.hips.position.y = 0.42;
+        this.legL.upper.rotation.set(-1.45, 0, 0.9);
+        this.legR.upper.rotation.set(-1.45, 0, -0.9);
+        this.legL.lower.rotation.x = this.legR.lower.rotation.x = 2.3;
+        A.upper.rotation.set(-0.35, 0, 0.35);
+        R.upper.rotation.set(-0.35, 0, -0.35);
+        A.lower.rotation.x = R.lower.rotation.x = 1.1;
+        this.torso.scale.set(1, 1 + Math.sin(t * 1.2) * 0.015, 1);
+        break;
+      case "palm": {
+        const k = Math.sin(t * 22);
+        A.upper.rotation.set(-1.5 - Math.max(0, k) * 0.2, 0, 0.1);
+        R.upper.rotation.set(-1.5 - Math.max(0, -k) * 0.2, 0, -0.1);
+        A.lower.rotation.x = Math.max(0, -k) * 1.2;
+        R.lower.rotation.x = Math.max(0, k) * 1.2;
+        this.legL.upper.rotation.x = 0.5;
+        this.legR.upper.rotation.x = -0.4;
+        this.legL.lower.rotation.x = -0.4;
+        this.hips.position.y = 0.86;
+        this.torso.rotation.y = k * 0.25;
+        break;
+      }
+      case "spin":
+        A.upper.rotation.set(0, 0, 1.5);
+        R.upper.rotation.set(0, 0, -1.5);
+        A.lower.rotation.x = R.lower.rotation.x = 0;
+        this.hips.position.y = 0.88;
+        break;
       case "laugh":
         this.torso.rotation.x = -0.15 + Math.abs(Math.sin(t * 10)) * 0.2;
         this.head.rotation.x = -0.25;
@@ -378,8 +408,57 @@ export class Humanoid {
   /** Remet les membres à zéro après une emote. */
   clearEmote() {
     this.torso.rotation.set(0, 0, 0);
+    this.torso.scale.set(1, 1, 1);
+    this.legL.upper.rotation.set(0, 0, 0);
+    this.legR.upper.rotation.set(0, 0, 0);
     this.head.rotation.set(0, 0, 0);
     for (const l of [this.armL, this.armR]) l.lower.rotation.z = 0;
+  }
+
+  // ------------------------------------------------------------ Œil Céleste et masque
+  celestialOn = false;
+  private veins: THREE.Group | null = null;
+  private mask: THREE.Mesh | null = null;
+  private irisSaved = 0;
+  /** Œil Céleste : iris blanc nacré, veines saillantes autour des yeux. */
+  celestial(on: boolean) {
+    if (on === this.celestialOn) return;
+    this.celestialOn = on;
+    if (!this.veins) {
+      this.veins = new THREE.Group();
+      const vm = new THREE.MeshStandardMaterial({ color: 0x3a1430, roughness: 0.6, emissive: 0x2a0a20, emissiveIntensity: 0.4 });
+      for (const s of [-1, 1])
+        for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * Math.PI * 1.3 - Math.PI * 0.15;
+          const len = 0.018 + (k % 3) * 0.008;
+          const v = new THREE.Mesh(new THREE.BoxGeometry(len, 0.0028, 0.004), vm);
+          v.position.set(s * (0.042 + Math.cos(a) * 0.03), 0.155 + Math.sin(a) * 0.022, -0.104 + Math.abs(Math.cos(a)) * 0.006);
+          v.rotation.z = s * a;
+          this.veins.add(v);
+        }
+      this.head.add(this.veins);
+    }
+    this.veins.visible = on;
+    if (on) {
+      this.irisSaved = this.iris.color.getHex();
+      this.iris.color.setHex(0xe9e6f5);
+      this.iris.emissive.setHex(0x6a5a9a);
+      this.iris.emissiveIntensity = 0.6;
+    } else {
+      this.iris.color.setHex(this.irisSaved || 0x3a2414);
+      this.iris.emissive.setHex(0);
+    }
+  }
+  /** Identité secrète : bandeau-masque sur les yeux. */
+  setMask(on: boolean) {
+    if (!this.mask && on) {
+      this.mask = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.022, 8, 32, Math.PI * 1.1), new THREE.MeshStandardMaterial({ color: 0x0b0b12, roughness: 0.4, metalness: 0.3 }));
+      this.mask.rotation.set(Math.PI / 2, 0, Math.PI * 0.95);
+      this.mask.position.set(0, 0.157, 0);
+      this.mask.scale.set(0.95, 1.05, 1.1);
+      this.head.add(this.mask);
+    }
+    if (this.mask) this.mask.visible = on;
   }
 
   /** Bulle emoji au-dessus de la tête. */
