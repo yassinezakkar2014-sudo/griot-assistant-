@@ -129,6 +129,7 @@ export class Realism {
     if (x > mt.x1 && x < mt.x2 && z > mt.z1 && z < mt.z2) return false;
     if (Math.hypot(x - ZONES.zuria.x, z - ZONES.zuria.z) < 420) return false;
     if (Math.hypot(x - ZONES.park.x, z - ZONES.park.z) < ZONES.park.r * 1.1) return false;
+    if (Math.hypot(x - ZONES.arena.x, z - ZONES.arena.z) < 120) return false;
     if (inAirport(x, z, 60)) return false;
     if (Math.hypot(x - MOUNTAIN.x, z - MOUNTAIN.z) < MOUNTAIN.plateau + 50) return false; // cité impériale (pelouses déjà soignées)
     for (const k of COUNTRIES) if (Math.hypot(x - k.x, z - k.z) < k.r * 0.47) return false;

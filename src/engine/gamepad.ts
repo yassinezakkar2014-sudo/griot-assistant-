@@ -40,12 +40,12 @@ export class Gamepads {
     switch (b) {
       case 0: return menu ? "Enter" : "Space";
       case 1: return menu || modal ? "Escape" : "KeyE";
-      case 2: return "KeyB";
+      case 2: return G.pvp?.on && mode === "foot" ? "KeyF" : "KeyB";
       case 3: return "Tab";
       case 4: return "KeyV";
       case 5: return "ShiftLeft";
       case 6: return mode === "ship" ? "KeyC" : vehicle ? "KeyS" : "KeyU";
-      case 7: return vehicle ? "KeyW" : G.armor?.worn || G.mecha?.active ? "KeyG" : null;
+      case 7: return vehicle ? "KeyW" : G.pvp?.on ? "KeyQ" : G.armor?.worn || G.mecha?.active ? "KeyG" : null;
       case 8: return "KeyM";
       case 9: return modal ? "Escape" : "KeyP";
       case 10: return mode === "foot" ? "KeyO" : "ShiftLeft";

@@ -482,6 +482,12 @@ export async function runAction(action: string, target?: string | null): Promise
     }
     case "tour":
       return String(target) === "stop" ? G.tour.stop() : G.tour.start();
+    case "pvp": {
+      const n = String(target ?? "on");
+      if (n === "arena") return G.pvp.enterArena();
+      G.pvp.toggle(n !== "off");
+      return G.pvp.on ? "PvP activé : seuls les amis qui ont aussi activé le PvP peuvent être touchés. F pour frapper, Q ou clic pour tirer." : "PvP désactivé.";
+    }
     case "eye": {
       const n = String(target ?? "on");
       const e = G.eye;

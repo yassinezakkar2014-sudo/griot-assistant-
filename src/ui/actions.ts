@@ -59,7 +59,11 @@ function list(): Act[] {
     ];
   if (mode === "ride") return [{ icon: "⇲", label: "Descendre", key: "KeyE" }, ...common];
   const eye = G.eye?.active;
+  const pvp = G.pvp?.on;
   const foot: Act[] = [
+    ...(pvp ? [{ icon: "👊", label: "Coup (PvP)", key: "KeyF" }, { icon: "🔥", label: "Tir d'énergie (PvP)", key: "KeyQ" }] : []),
+    { icon: "⚔️", label: pvp ? "Désactiver le PvP" : "Activer le PvP (entre amis)", fn: () => G.pvp.toggle() },
+    { icon: "🏟", label: "Aller à l'Arène royale", fn: () => bus.emit("toast", { text: G.pvp.enterArena() }) },
     { icon: "👁", label: eye ? "Désactiver l'Œil Céleste" : "Œil Céleste", key: "KeyO" },
     ...(eye
       ? [

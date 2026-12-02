@@ -139,7 +139,7 @@ export class ArmorSystem {
   private ringA!: THREE.Mesh;
   private ringB!: THREE.Mesh;
   private shield!: THREE.Mesh;
-  private shieldT = 0;
+  shieldT = 0;
   private boostT = 0;
   private pulses: { mesh: THREE.Mesh; t: number }[] = [];
   vision = false;

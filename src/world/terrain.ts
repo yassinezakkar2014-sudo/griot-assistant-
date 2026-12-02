@@ -65,7 +65,9 @@ export const ZONES = {
   /** Nouvelle Métropole : le prolongement géant de la ville futuriste, à l'est de l'autoroute */
   metro: { x1: 3050, x2: 3950, z1: -1400, z2: 1400 },
   /** Île des Attractions (parc royal), au nord-ouest dans l'océan */
-  park: { x: -1550, z: 1400, r: 330 }
+  park: { x: -1550, z: 1400, r: 330 },
+  /** Île de l'Arène (PvP entre amis) */
+  arena: { x: -1700, z: -1000, r: 240 }
 };
 
 /** Hauteur analytique (utilisée pour générer la grille). */
@@ -102,6 +104,9 @@ export function rawHeight(x: number, z: number) {
   const pk = ZONES.park;
   const dpk = Math.hypot(x - pk.x, z - pk.z);
   if (dpk < pk.r * 1.3) h = mix(h, 3, 1 - smooth(pk.r * 0.82, pk.r * 1.12, dpk));
+  const ar = ZONES.arena;
+  const dar = Math.hypot(x - ar.x, z - ar.z);
+  if (dar < ar.r * 1.3) h = mix(h, 3, 1 - smooth(ar.r * 0.8, ar.r * 1.12, dar));
   // Nouvelle Métropole : plaine
   const mt = ZONES.metro;
   const mtw = Math.min(smooth(mt.x1 - 200, mt.x1, x), 1 - smooth(mt.x2, mt.x2 + 200, x), smooth(mt.z1 - 200, mt.z1, z), 1 - smooth(mt.z2, mt.z2 + 200, z));
