@@ -46,6 +46,7 @@ import { YachtCabin } from "./game/yachtcabin";
 import { CelestialEye } from "./game/celestialeye";
 import { Pvp } from "./game/pvp";
 import { Peacock } from "./game/peacock";
+import { Miraculous } from "./game/miraculous";
 import { buildLandmarks } from "./world/landmarks";
 import { Realism } from "./engine/realism";
 import { EmoteWheel } from "./ui/emotes";
@@ -241,6 +242,9 @@ async function boot() {
   G.pvp.build();
   G.peacock = new Peacock();
   G.peacock.build();
+  G.miraculous = new Miraculous();
+  G.miraculous.build();
+  PLACES.push({ id: "jewel-box", name: "la Boîte à bijoux (Paris)", pos: () => G.miraculous.lairPos.clone(), outdoor: true });
   PLACES.push({ id: "arena", name: "l'Arène royale", pos: () => new THREE.Vector3(-1700 + 82, 3.3, -1000), outdoor: true });
   PLACES.push({ id: "dojo", name: "le Dojo céleste", pos: () => G.eye.dojoPos.clone(), outdoor: true });
   G.races = new Races();

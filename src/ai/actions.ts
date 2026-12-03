@@ -482,6 +482,20 @@ export async function runAction(action: string, target?: string | null): Promise
     }
     case "tour":
       return String(target) === "stop" ? G.tour.stop() : G.tour.start();
+    case "hero": {
+      const n = String(target ?? "menu");
+      const m = G.miraculous;
+      if (n === "off") return m.detransform(), "Détransformation.";
+      if (n === "power") {
+        if (!m.hero) return "Transforme-toi d'abord (dis « Bijoux Royaux »).";
+        m.power();
+        return `${m.hero.power} !`;
+      }
+      if (n === "menu") return m.choose(), "Choisis ton bijou : Coccinelle Royale, Chat de Minuit, Renarde Illusion ou Abeille d'Or.";
+      if (G.mode !== "foot") return "La transformation se fait à pied.";
+      m.transform(n as any);
+      return "Transformation !";
+    }
     case "peacock": {
       const n = String(target ?? "on");
       const pk = G.peacock;

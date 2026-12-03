@@ -45,6 +45,8 @@ export interface NetState {
   mk?: number;
   /** Sceaux célestes trouvés (mission d'équipe) */
   sc?: string[];
+  /** héros des Bijoux Royaux */
+  mq?: string;
   /** transformé en Paonne Royale */
   pk?: number;
   /** PvP : [PV, K.O. donnés, K.O. subis, invulnérable] */
@@ -498,11 +500,12 @@ export class Multiplayer {
     const sh = G.ship;
     const shipOut = true;
     return {
-      n: G.player.secret ? "🎭 Héros masqué" : this.name,
+      n: G.miraculous?.publicName() ?? (G.player.secret ? "🎭 Héros masqué" : this.name),
       ...(G.player.secret ? { mk: 1 } : {}),
       ...(G.eye?.netState() ?? {}),
       ...(G.pvp?.netState() ?? {}),
       ...(G.peacock?.netState() ?? {}),
+      ...(G.miraculous?.netState() ?? {}),
       m: pl.sitting ? "sit" : G.mode,
       p: [r2(pl.position.x), r2(pl.position.y), r2(pl.position.z)],
       y: r2(pl.body.root.rotation.y),

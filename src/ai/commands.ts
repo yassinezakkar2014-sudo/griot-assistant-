@@ -61,6 +61,14 @@ function clause(raw: string): Intent | null {
   if (/\b(course|contre la montre|chrono)\b/.test(t) && !/\b(courses? au|faire les courses|eclair)\b/.test(t)) return { action: "race", target: /\b(aerienne|ciel|anneaux|vaisseau)\b/.test(t) ? "ciel" : /\b(mer|bateau|yacht)\b/.test(t) ? "mer" : /\b(arrete|stop|abandonne)\b/.test(t) ? "stop" : "route" };
   if (/\b(visite guidee|fais.moi visiter|visite du royaume|guide.moi|fais.moi la visite|stop visite|arrete la visite)\b/.test(t)) return { action: "tour", target: /\b(stop|arrete)\b/.test(t) ? "stop" : "start" };
 
+  // --- Bijoux Royaux (héros magiques) ---
+  if (/\b(miraculous|bijoux? royaux?|bijou magique|transforme.moi|transformation|coccinelle|ladybug|chat (noir|de minuit)|chat noir|renarde|rena rouge|abeille|queen bee|detransform\w*)\b/.test(t) && !/\b(paon|paonne|mayura)\b/.test(t)) {
+    if (/\bdetransform|\b(enleve|arrete) (la )?transformation/.test(t)) return { action: "hero", target: "off" };
+    if (/\b(coup de chance|cataclysme|mirage|piqure|pouvoir)\b/.test(t)) return { action: "hero", target: "power" };
+    const h = /coccinelle|ladybug/.test(t) ? "coccinelle" : /\bchat\b/.test(t) ? "chat" : /renard|rena/.test(t) ? "renarde" : /abeille|bee/.test(t) ? "abeille" : "menu";
+    return { action: "hero", target: h };
+  }
+  if (/\b(coup de chance|cataclysme|mirage|piqure figee)\b/.test(t)) return { action: "hero", target: "power" };
   // --- Paonne Royale (héroïne au thème du paon) ---
   if (/\b(mayura|paonne|paon|plumes? de paon|transforme.moi en paon)\b/.test(t)) {
     if (/\b(creature|sentimonstre|allie|invoque)\b/.test(t)) return { action: "peacock", target: "summon" };

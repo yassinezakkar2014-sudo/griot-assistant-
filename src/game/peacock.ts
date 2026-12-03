@@ -96,8 +96,8 @@ export class PeacockSuit {
     this.fan.position.set(0, -0.3, -0.04);
     this.fan.rotation.x = -0.4;
     body.armR.lower.add(this.fan);
-    this.setVisible(false);
     this.crest = crest;
+    this.setVisible(false);
   }
   private crest: THREE.Group;
 
@@ -154,6 +154,7 @@ export class Peacock {
     if (on === this.active) return;
     if (on && G.mode !== "foot") return bus.emit("toast", { text: "La transformation se fait à pied.", kind: "warn" });
     this.active = on;
+    if (on && G.miraculous?.active) G.miraculous.detransform();
     if (on) {
       this.startSwirl();
       G.audio.whoosh(1.4, 300, 2200, 0.16);
