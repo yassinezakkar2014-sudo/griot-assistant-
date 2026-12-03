@@ -61,7 +61,16 @@ function list(): Act[] {
   const eye = G.eye?.active;
   const pvp = G.pvp?.on;
   const pk = G.peacock?.active;
+  const mq = G.miraculous?.hero;
   const foot: Act[] = [
+    { icon: "💎", label: mq ? `Bijoux Royaux (${mq.name})` : "Bijoux Royaux : se transformer en héros", fn: () => G.miraculous.choose() },
+    ...(mq
+      ? [
+          { icon: "🪀", label: mq.tool, key: "KeyR" },
+          { icon: "✨", label: mq.power, fn: () => G.miraculous.power() },
+          { icon: "↩️", label: "Détransformation", fn: () => G.miraculous.detransform() }
+        ]
+      : []),
     { icon: "🦚", label: pk ? "Détransformation (Paonne Royale)" : "Transformation : Paonne Royale", fn: () => G.peacock.toggle() },
     ...(pk
       ? [

@@ -22,6 +22,7 @@ import type { YachtCabin } from "./game/yachtcabin";
 import type { CelestialEye } from "./game/celestialeye";
 import type { Pvp } from "./game/pvp";
 import type { Peacock } from "./game/peacock";
+import type { Miraculous } from "./game/miraculous";
 import type { EmoteWheel } from "./ui/emotes";
 import type { ActionMenu } from "./ui/actions";
 import type { Gamepads } from "./engine/gamepad";
@@ -69,6 +70,7 @@ export interface GameContext {
   eye: CelestialEye;
   pvp: Pvp;
   peacock: Peacock;
+  miraculous: Miraculous;
   emotes: EmoteWheel;
   actions: ActionMenu;
   gamepad: Gamepads;
