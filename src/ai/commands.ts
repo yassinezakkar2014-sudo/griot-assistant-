@@ -72,6 +72,7 @@ function clause(raw: string): Intent | null {
     return { action: "element", target: e };
   }
   if (/\b(temple des elements)\b/.test(t)) return { action: "teleport", target: "temple-elements" };
+  if (/\b(mode aqua|aqua|mode sous.marin|vaisseau sous.marin|talon sous.marin|plonge avec le vaisseau|sous l eau avec le vaisseau)\b/.test(t)) return { action: "ship_sub", target: /\b(desactiv\w*|arrete|coupe|stop)\b/.test(t) ? "off" : "on" };
   if (/\b(sous.marin|atlantis|cite sous.marine|monde sous.marin|plonger|plongee|fond de la mer|fond de l ocean)\b/.test(t)) return { action: "dive" };
   if (/\b(clans?|territoires?|capturer)\b/.test(t)) return { action: "clan" };
   if (/\bma villa\b/.test(t)) return { action: "teleport", target: "villa" };

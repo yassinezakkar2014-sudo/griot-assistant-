@@ -657,3 +657,4 @@ body:not(.aisam) .wallet, body:not(.aisam) .clan-board { display: none; }
 .clan-board { position: fixed; right: 12px; top: 210px; z-index: 40; min-width: 140px; padding: 6px 9px; border-radius: 10px; background: rgba(0,0,0,.5); color: #fff; font: 600 11px Manrope, system-ui, sans-serif; display: grid; gap: 2px; }
 .clan-board div { display: flex; justify-content: space-between; gap: 10px; }
 @media (max-width: 760px), (max-height: 500px) { .wallet { top: 92px; font-size: 11px; } .clan-board { top: 130px; } }
+.sub-hud { position: fixed; left: 50%; top: max(70px, calc(env(safe-area-inset-top) + 60px)); transform: translateX(-50%); z-index: 58; display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; padding: 6px 14px; border-radius: 12px; background: rgba(4,30,60,.75); border: 1px solid rgba(95,216,255,.5); color: #dff6ff; font: 600 12px Manrope, system-ui, sans-serif; }

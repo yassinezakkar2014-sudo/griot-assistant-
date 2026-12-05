@@ -497,6 +497,12 @@ export async function runAction(action: string, target?: string | null): Promise
       G.elements.choose(n as any);
       return `Tu maîtrises maintenant l'élément ${n}. G pour attaquer, H et N se débloquent en t'entraînant.`;
     }
+    case "ship_sub": {
+      const on = String(target ?? "on") !== "off";
+      if (G.mode !== "ship") return "Monte d'abord dans le Royal Talon, puis dis « mode aqua ».";
+      G.ship.setSubmarine(on);
+      return on ? "Mode Aqua activé : pique vers l'océan pour plonger. Maj pour le turbo aqua, G pour le sonar à trésors." : "Mode Aqua désactivé.";
+    }
     case "dive":
       return G.underwater.dive();
     case "clan":
