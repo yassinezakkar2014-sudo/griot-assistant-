@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { Sky } from "three/examples/jsm/objects/Sky.js";
 import { Lensflare, LensflareElement } from "three/examples/jsm/objects/Lensflare.js";
+import { Water } from "three/examples/jsm/objects/Water.js";
 import { G } from "../core";
 import { ZONES, SEA, WORLD } from "../world/terrain";
 import { EARTH, inAirport, COUNTRIES, MOUNTAIN } from "../world/countryData";
@@ -43,6 +44,21 @@ export class Realism {
     t.waterMat.normalScale.set(0.5, 0.5);
     t.waterMat.needsUpdate = true;
 
+    // ---- OCÉAN RÉALISTE (ordinateurs) : vraie réflexion du ciel, du soleil et du décor, vagues animées
+    if (!G.mobile) this.buildWater(renderer);
+
+    // ---- ombres plus nettes et plus étendues
+    if (!G.mobile) {
+      const sh = G.env.sun.shadow;
+      sh.camera.left = sh.camera.bottom = -110;
+      sh.camera.right = sh.camera.top = 110;
+      sh.camera.updateProjectionMatrix();
+      sh.mapSize.set(4096, 4096);
+      sh.map?.dispose();
+      (sh as any).map = null;
+      sh.radius = 3;
+    }
+
     // ---- texture de détail du sol (variations d'herbe/terre/roche), sur les deux maillages
     const det = detailTexture();
     const mat = t.mesh.material as THREE.MeshStandardMaterial;
@@ -74,6 +90,36 @@ export class Realism {
     G.scene.add(this.flareLight);
 
     G.palace.updaters.push((dt) => this.update(dt));
+  }
+
+  water: Water | null = null;
+  private buildWater(renderer: THREE.WebGLRenderer) {
+    void renderer;
+    const t = G.world.terrain;
+    const old = t.water;
+    const normals = waterNormals();
+    const water = new Water(old.geometry, {
+      textureWidth: 1024,
+      textureHeight: 1024,
+      waterNormals: normals,
+      sunDirection: new THREE.Vector3(0.7, 0.7, 0),
+      sunColor: 0xffffff,
+      waterColor: 0x0a3a5c,
+      distortionScale: 3.8,
+      fog: true,
+      alpha: 0.96
+    });
+    water.rotation.copy(old.rotation);
+    water.position.copy(old.position);
+    const m = water.material as THREE.ShaderMaterial;
+    m.uniforms.size.value = 0.09;
+    m.polygonOffset = true;
+    m.polygonOffsetFactor = 4;
+    m.polygonOffsetUnits = 16;
+    m.transparent = true;
+    old.visible = false;
+    G.scene.add(water);
+    this.water = water;
   }
 
   private buildGrass() {
@@ -200,6 +246,16 @@ export class Realism {
       this.envRT = rt;
     }
     if (!space) G.scene.environmentIntensity = 0.04 + (1 - G.env.nightFactor) * 0.7;
+    if (this.water) {
+      const u = (this.water.material as THREE.ShaderMaterial).uniforms;
+      u.time.value += dt * 0.6;
+      u.sunDirection.value.copy(sunDir).normalize();
+      const night = G.env.nightFactor;
+      u.sunColor.value.setRGB(1 - night * 0.8, 0.95 - night * 0.8, 0.85 - night * 0.7);
+      u.waterColor.value.setRGB(0.0 , 0.12 * (1 - night * 0.7), 0.24 * (1 - night * 0.6));
+      // sous l'eau ou dans l'espace : pas de reflet à calculer
+      this.water.visible = !space && G.camera.position.y > -2.2 && G.camera.position.y < 9000;
+    }
     // herbe
     this.grassTime.value += dt;
     const cam = G.camera.position;
@@ -358,4 +414,32 @@ function mulberry(a: number) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+/** Normal map d'eau tuilable (plusieurs ondes superposées) pour l'océan réfléchissant. */
+function waterNormals() {
+  const S = 256;
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = S;
+  const c = cv.getContext("2d")!;
+  const img = c.createImageData(S, S);
+  const waves: [number, number, number, number][] = [];
+  const rnd = mulberry(11);
+  for (let k = 0; k < 14; k++) waves.push([Math.floor(rnd() * 6) + 1, Math.floor(rnd() * 6) + 1, rnd() * 6.28, 0.6 / (k + 1) + 0.15]);
+  const h = (x: number, y: number) => waves.reduce((s, [a, b, ph, amp]) => s + Math.sin(((x * a + y * b) / S) * Math.PI * 2 + ph) * amp, 0);
+  for (let y = 0; y < S; y++)
+    for (let x = 0; x < S; x++) {
+      const dx = h(x + 1, y) - h(x - 1, y),
+        dy = h(x, y + 1) - h(x, y - 1);
+      const n = new THREE.Vector3(-dx * 2.2, -dy * 2.2, 1).normalize();
+      const o = (y * S + x) * 4;
+      img.data[o] = (n.x * 0.5 + 0.5) * 255;
+      img.data[o + 1] = (n.y * 0.5 + 0.5) * 255;
+      img.data[o + 2] = (n.z * 0.5 + 0.5) * 255;
+      img.data[o + 3] = 255;
+    }
+  c.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
 }

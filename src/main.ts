@@ -299,7 +299,7 @@ async function boot() {
   const applySettings = () => {
     G.env.bloomEnabled = settings.bloom;
     G.env.ao.enabled = settings.ao;
-    const res = settings.ao ? 4096 : G.mobile ? 1024 : 2048;
+    const res = G.mobile ? 1024 : 4096;
     if (G.env.sun.shadow.mapSize.x !== res) {
       G.env.sun.shadow.mapSize.set(res, res);
       G.env.sun.shadow.map?.dispose();
