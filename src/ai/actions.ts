@@ -482,6 +482,25 @@ export async function runAction(action: string, target?: string | null): Promise
     }
     case "tour":
       return String(target) === "stop" ? G.tour.stop() : G.tour.start();
+    case "job": {
+      const n = String(target ?? "menu");
+      const e = G.economy;
+      if (n === "shop") return e.shopPanel(), "Voici la boutique royale.";
+      if (n === "wallet") return `Tu as ${e.coins} pièces d'or${e.job ? ` et tu travailles comme ${e.job.name}` : ""}.`;
+      if (n === "quit") return e.quit(), "Tu as quitté ton métier.";
+      if (n === "menu") return e.jobsPanel(), "Choisis un métier : livreur, pilote de ligne, garde royal, médecin ou chef cuisinier.";
+      return e.start(n as any);
+    }
+    case "element": {
+      const n = String(target ?? "menu");
+      if (n === "menu") return G.elements.panelOpen(), "Choisis ton élément : feu, eau, glace, foudre, vent ou terre.";
+      G.elements.choose(n as any);
+      return `Tu maîtrises maintenant l'élément ${n}. G pour attaquer, H et N se débloquent en t'entraînant.`;
+    }
+    case "dive":
+      return G.underwater.dive();
+    case "clan":
+      return G.clans.open(), "Voici les clans et territoires.";
     case "hero": {
       const n = String(target ?? "menu");
       const m = G.miraculous;

@@ -30,6 +30,8 @@ export class Physics {
   dynamic: Body[] = [];
   terrain: HeightFn = () => 0;
   waterLevel = -1e9;
+  /** zones où l'on peut descendre sous la surface (cité sous-marine) */
+  deepZone: ((x: number, z: number) => boolean) | null = null;
   /** surfaces praticables hors boîtes (routes en viaduc) : hauteur ou -Infinity */
   surfaces: ((x: number, z: number) => number)[] = [];
 
@@ -128,7 +130,7 @@ export class Physics {
   /** Hauteur du sol sous (x,z) pour des pieds à feetY (marche max = step). */
   ground(x: number, feetY: number, z: number, step = 0.55, radius = 0): { y: number; body: Body | null } {
     let y = this.terrain(x, z);
-    if (y < this.waterLevel - 1.1) y = this.waterLevel - 1.1;
+    if (y < this.waterLevel - 1.1 && !this.deepZone?.(x, z)) y = this.waterLevel - 1.1;
     let body: Body | null = null;
     for (const f of this.surfaces) {
       const h = f(x, z);

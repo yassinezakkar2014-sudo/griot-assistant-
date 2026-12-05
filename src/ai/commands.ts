@@ -61,6 +61,20 @@ function clause(raw: string): Intent | null {
   if (/\b(course|contre la montre|chrono)\b/.test(t) && !/\b(courses? au|faire les courses|eclair)\b/.test(t)) return { action: "race", target: /\b(aerienne|ciel|anneaux|vaisseau)\b/.test(t) ? "ciel" : /\b(mer|bateau|yacht)\b/.test(t) ? "mer" : /\b(arrete|stop|abandonne)\b/.test(t) ? "stop" : "route" };
   if (/\b(visite guidee|fais.moi visiter|visite du royaume|guide.moi|fais.moi la visite|stop visite|arrete la visite)\b/.test(t)) return { action: "tour", target: /\b(stop|arrete)\b/.test(t) ? "stop" : "start" };
 
+  // --- métiers, argent, éléments, sous-marin, clans ---
+  if (/\b(metiers?|travail|travailler|job|emploi|livreur|pilote de ligne|garde royal|medecin|chef cuisinier|gagner de l argent)\b/.test(t) && !/\b(vaisseau|talon)\b/.test(t)) {
+    const j = /livr/.test(t) ? "livreur" : /pilote/.test(t) ? "pilote" : /garde/.test(t) ? "garde" : /medecin|docteur/.test(t) ? "medecin" : /chef|cuisin/.test(t) ? "chef" : /quitte|arrete|demissionne/.test(t) ? "quit" : "menu";
+    return { action: "job", target: j };
+  }
+  if (/\b(boutique|magasin royal|acheter|mon argent|mes pieces|porte.monnaie|combien j ai)\b/.test(t) && !/\bmall\b/.test(t)) return { action: "job", target: /\b(argent|pieces|porte|combien)\b/.test(t) ? "wallet" : "shop" };
+  if (/\b(element|elementaire|pouvoir (du|de la|de l) (feu|eau|glace|foudre|vent|terre)|maitre de l)/.test(t) || /\b(feu|eau|glace|foudre|vent|terre)\b.*\bpouvoir|\bpouvoir\b.*\b(feu|eau|glace|foudre|vent|terre)\b/.test(t)) {
+    const e = /\bfeu\b/.test(t) ? "feu" : /\beau\b/.test(t) ? "eau" : /glace/.test(t) ? "glace" : /foudre|eclair/.test(t) ? "foudre" : /\bvent\b/.test(t) ? "vent" : /\bterre\b/.test(t) ? "terre" : "menu";
+    return { action: "element", target: e };
+  }
+  if (/\b(temple des elements)\b/.test(t)) return { action: "teleport", target: "temple-elements" };
+  if (/\b(sous.marin|atlantis|cite sous.marine|monde sous.marin|plonger|plongee|fond de la mer|fond de l ocean)\b/.test(t)) return { action: "dive" };
+  if (/\b(clans?|territoires?|capturer)\b/.test(t)) return { action: "clan" };
+  if (/\bma villa\b/.test(t)) return { action: "teleport", target: "villa" };
   // --- Bijoux Royaux (héros magiques) ---
   if (/\b(miraculous|bijoux? royaux?|bijou magique|transforme.moi|transformation|coccinelle|ladybug|chat (noir|de minuit)|chat noir|renarde|rena rouge|abeille|queen bee|detransform\w*)\b/.test(t) && !/\b(paon|paonne|mayura)\b/.test(t)) {
     if (/\bdetransform|\b(enleve|arrete) (la )?transformation/.test(t)) return { action: "hero", target: "off" };

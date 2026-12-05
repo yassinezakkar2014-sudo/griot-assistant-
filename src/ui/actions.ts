@@ -62,7 +62,14 @@ function list(): Act[] {
   const pvp = G.pvp?.on;
   const pk = G.peacock?.active;
   const mq = G.miraculous?.hero;
+  const el = G.elements?.elem;
   const foot: Act[] = [
+    { icon: "💼", label: G.economy?.job ? `Métier : ${G.economy.job.name}` : "Métiers et argent", fn: () => G.economy.jobsPanel() },
+    { icon: "🛍", label: "Boutique royale", fn: () => G.economy.shopPanel() },
+    { icon: el ? el.icon : "🔥", label: el ? `Élément ${el.name} (niv. ${G.elements.level()})` : "Pouvoirs élémentaires", fn: () => G.elements.panelOpen() },
+    ...(el ? [{ icon: el.icon, label: el.shot, key: "KeyG" }, { icon: "🌀", label: el.move, key: "KeyH" }, { icon: "💥", label: el.burst, key: "KeyN" }] : []),
+    { icon: "🚩", label: G.clans?.clan ? `Clan ${G.clans.clan.emblem} ${G.clans.clan.name}` : "Clans et territoires", fn: () => G.clans.open() },
+    { icon: "🐠", label: "Plonger vers Atlantis Royale", fn: () => bus.emit("toast", { text: G.underwater.dive() }) },
     { icon: "💎", label: mq ? `Bijoux Royaux (${mq.name})` : "Bijoux Royaux : se transformer en héros", fn: () => G.miraculous.choose() },
     ...(mq
       ? [
