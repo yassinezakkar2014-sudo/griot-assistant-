@@ -76,7 +76,7 @@ if (G.mobile) document.documentElement.classList.add("touch");
 // téléphone (petit écran) : réglages allégés pour rester fluide ; iPad : qualité élevée
 const phone = G.mobile && Math.min(screen.width, screen.height) < 600;
 if (phone) document.documentElement.classList.add("phone");
-const settings = { v: 2, bloom: !phone, shadows: !phone, pixelRatio: phone ? 0.7 : G.mobile ? 0.8 : 1, ao: false };
+const settings = { v: 2, bloom: !phone, shadows: !phone, pixelRatio: phone ? 0.7 : G.mobile ? 0.8 : 1, ao: false, realistic: !G.mobile };
 try {
   const saved = JSON.parse(localStorage.getItem("griot-gfx") || "{}");
   if (saved.v === 2) Object.assign(settings, saved);
