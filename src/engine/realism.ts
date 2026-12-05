@@ -45,10 +45,11 @@ export class Realism {
     t.waterMat.needsUpdate = true;
 
     // ---- OCÉAN RÉALISTE (ordinateurs) : vraie réflexion du ciel, du soleil et du décor, vagues animées
-    if (!G.mobile) this.buildWater(renderer);
+    this.renderer = renderer;
+    if (gfx().realistic) this.buildWater(renderer);
 
     // ---- ombres plus nettes et plus étendues
-    if (!G.mobile) {
+    if (gfx().realistic) {
       const sh = G.env.sun.shadow;
       sh.camera.left = sh.camera.bottom = -110;
       sh.camera.right = sh.camera.top = 110;
@@ -93,6 +94,7 @@ export class Realism {
   }
 
   water: Water | null = null;
+  private renderer!: THREE.WebGLRenderer;
   private buildWater(renderer: THREE.WebGLRenderer) {
     void renderer;
     const t = G.world.terrain;
@@ -246,7 +248,12 @@ export class Realism {
       this.envRT = rt;
     }
     if (!space) G.scene.environmentIntensity = 0.04 + (1 - G.env.nightFactor) * 0.7;
-    if (this.water) {
+    // réglage « Graphismes réalistes » changé en cours de partie
+    const want = gfx().realistic;
+    if (want && !this.water) this.buildWater(this.renderer);
+    G.world.terrain.water.visible = !(want && this.water);
+    if (this.water && !want) this.water.visible = false;
+    if (this.water && want) {
       const u = (this.water.material as THREE.ShaderMaterial).uniforms;
       u.time.value += dt * 0.6;
       u.sunDirection.value.copy(sunDir).normalize();
@@ -443,3 +450,5 @@ function waterNormals() {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
 }
+
+const gfx = () => ((window as any).__griotSettings ?? { realistic: !G.mobile }) as { realistic: boolean };

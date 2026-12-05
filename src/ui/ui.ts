@@ -566,7 +566,7 @@ export class UI {
 
   settings() {
     const v = this.griot.voice.settings;
-    const s = (window as any).__griotSettings as { bloom: boolean; shadows: boolean; pixelRatio: number; ao: boolean };
+    const s = (window as any).__griotSettings as { bloom: boolean; shadows: boolean; pixelRatio: number; ao: boolean; realistic: boolean };
     const card = this.openModal(
       "settings",
       `<h2 class="mt">Réglages</h2>
@@ -576,7 +576,9 @@ export class UI {
         <label>Volume des effets <input type="range" min="0" max="1" step="0.05" value="${G.audio.volume}" data-s="vol"></label>
         <label><input type="checkbox" ${s.bloom ? "checked" : ""} data-s="bloom"> Halo lumineux (bloom)</label>
         <label><input type="checkbox" ${s.shadows ? "checked" : ""} data-s="shadows"> Ombres</label>
-        <label><input type="checkbox" ${s.ao ? "checked" : ""} data-s="ao"> Qualité Ultra (ombres de contact, ombres 4K)</label>
+        <label><input type="checkbox" ${s.realistic ? "checked" : ""} data-s="realistic"> Graphismes réalistes (océan miroir, ombres 4K)</label>
+        <label><input type="checkbox" ${s.ao ? "checked" : ""} data-s="ao"> Qualité Ultra (ombres de contact)</label>
+        <button class="btn" data-s="refresh" type="button">🔄 Forcer la mise à jour du jeu</button>
         <button class="btn small" data-s="ultra">✨ Tout en Ultra</button>
         <label>Résolution <select data-s="pr"><option value="0.6">Performance</option><option value="1">Standard</option><option value="2">Haute</option></select></label>
         <hr>
@@ -602,6 +604,7 @@ export class UI {
       if (k === "bloom") s.bloom = el.checked;
       if (k === "shadows") s.shadows = el.checked;
       if (k === "ao") s.ao = el.checked;
+      if (k === "realistic") s.realistic = el.checked;
       if (k === "pr") s.pixelRatio = +el.value;
       if (k === "neural") v.neural = el.checked;
       if (k === "nv") v.neuralVoice = el.value;
@@ -615,8 +618,23 @@ export class UI {
       bus.emit("settings");
     };
     card.onclick = (e) => {
+      if ((e.target as HTMLElement).dataset.s === "refresh") {
+        // vide les caches de l'app (service worker) et recharge la dernière version
+        (async () => {
+          try {
+            const regs = (await navigator.serviceWorker?.getRegistrations?.()) ?? [];
+            await Promise.all(regs.map((r) => r.update().catch(() => undefined)));
+            const keys = (await (window as any).caches?.keys?.()) ?? [];
+            await Promise.all(keys.map((k: string) => caches.delete(k)));
+          } catch {
+            /* rien */
+          }
+          location.reload();
+        })();
+        return;
+      }
       if ((e.target as HTMLElement).dataset.s === "ultra") {
-        Object.assign(s, { bloom: true, shadows: true, ao: true, pixelRatio: 1 });
+        Object.assign(s, { bloom: true, shadows: true, ao: true, pixelRatio: 1, realistic: true });
         bus.emit("settings");
         this.settings();
         this.toast("✨ Qualité Ultra activée (plus gourmand en batterie).");
