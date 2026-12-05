@@ -210,7 +210,8 @@ export class Realism {
     const night = G.env.nightFactor;
     const warm = clamp01(1 - Math.abs(sunDir.y - 0.08) / 0.25);
     this.cloudMat.color.setRGB(1 - night * 0.82, 1 - night * 0.8 - warm * 0.25, 1 - night * 0.7 - warm * 0.45);
-    this.cloudMat.opacity = space ? 0 : 0.8;
+    const underSea = G.camera.position.y < -2.3;
+    this.cloudMat.opacity = space || underSea ? 0 : 0.8;
     for (const c of this.clouds) {
       c.position.x += dt * 6;
       if (c.position.x - cam.x > 12000) c.position.x -= 24000;
@@ -219,7 +220,7 @@ export class Realism {
       if (c.position.z - cam.z < -12000) c.position.z += 24000;
     }
     // éclat du soleil (seulement de jour)
-    this.flareLight.visible = !space && sunDir.y > 0.02 && night < 0.5;
+    this.flareLight.visible = !space && !underSea && sunDir.y > 0.02 && night < 0.5;
     this.flareLight.position.copy(cam).addScaledVector(sunDir, 9000);
   }
 }

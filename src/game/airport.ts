@@ -561,6 +561,7 @@ export class Airports {
   }
 
   private arrive(to: Port) {
+    bus.emit("flight:arrived", to.def.id);
     if (this.outside) this.setOutside(false);
     this.arrival = { to, t: 25 };
     G.airCabin.arrived = true;

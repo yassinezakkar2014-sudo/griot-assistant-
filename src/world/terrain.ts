@@ -104,6 +104,9 @@ export function rawHeight(x: number, z: number) {
   const pk = ZONES.park;
   const dpk = Math.hypot(x - pk.x, z - pk.z);
   if (dpk < pk.r * 1.3) h = mix(h, 3, 1 - smooth(pk.r * 0.82, pk.r * 1.12, dpk));
+  // Atlantis Royale : fond marin plat à −40 m
+  const dat = Math.hypot(x + 2350, z + 1850);
+  if (dat < 600) h = mix(h, -40, 1 - smooth(500, 600, dat));
   const ar = ZONES.arena;
   const dar = Math.hypot(x - ar.x, z - ar.z);
   if (dar < ar.r * 1.3) h = mix(h, 3, 1 - smooth(ar.r * 0.8, ar.r * 1.12, dar));

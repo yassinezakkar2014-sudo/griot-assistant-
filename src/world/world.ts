@@ -628,6 +628,8 @@ export class World {
     if (G.space?.active && p.y > 20000) return G.space.zone(p);
     if (Math.abs(p.x - MALL.x) < MALL.w / 2 && Math.abs(p.z - MALL.z) < MALL.d / 2) return "Royal Mall";
     if (Math.hypot(p.x - ZONES.park.x, p.z - ZONES.park.z) < ZONES.park.r * 1.1) return "Île des Attractions";
+    if (Math.hypot(p.x + 2350, p.z + 1850) < 500 && p.y < -5) return "🐠 Atlantis Royale";
+    if (Math.hypot(p.x + 420, p.z + 820) < 20) return "🔥 Temple des éléments";
     if (Math.hypot(p.x - ZONES.arena.x, p.z - ZONES.arena.z) < ZONES.arena.r * 1.1) return "⚔️ Arène royale (PvP)";
     if (Math.abs(p.z - 520) < 40 && p.x < -820 && p.x > -1120) return "Marina royale";
     if (onMountain(p.x, p.z, 1) || (Math.abs(p.x) < 240 && p.z > 320 && p.z < MOUNTAIN.z)) {
