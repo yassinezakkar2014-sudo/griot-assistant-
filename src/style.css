@@ -658,3 +658,25 @@ body:not(.aisam) .wallet, body:not(.aisam) .clan-board { display: none; }
 .clan-board div { display: flex; justify-content: space-between; gap: 10px; }
 @media (max-width: 760px), (max-height: 500px) { .wallet { top: 92px; font-size: 11px; } .clan-board { top: 130px; } }
 .sub-hud { position: fixed; left: 50%; top: max(70px, calc(env(safe-area-inset-top) + 60px)); transform: translateX(-50%); z-index: 58; display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; padding: 6px 14px; border-radius: 12px; background: rgba(4,30,60,.75); border: 1px solid rgba(95,216,255,.5); color: #dff6ff; font: 600 12px Manrope, system-ui, sans-serif; }
+/* ---------- animation d'activation du Mode Aqua ---------- */
+.aqua-intro { position: fixed; inset: 0; z-index: 85; pointer-events: none; overflow: hidden; animation: aiOut .5s ease-in 2.4s forwards; }
+.aqua-intro .ai-wave { position: absolute; inset: -20% -60%; background: linear-gradient(100deg, transparent 30%, rgba(40,210,230,.0) 34%, rgba(40,210,230,.55) 42%, rgba(160,250,255,.85) 47%, rgba(20,120,200,.6) 53%, rgba(10,60,140,.35) 62%, transparent 70%); filter: blur(2px); animation: aiSweep 1.4s cubic-bezier(.6,.05,.3,1) .2s both; }
+.aqua-intro .ai-caustics { position: absolute; inset: 0; opacity: 0; background:
+  radial-gradient(ellipse 18% 8% at 20% 30%, rgba(180,255,255,.35), transparent 70%),
+  radial-gradient(ellipse 14% 6% at 70% 20%, rgba(180,255,255,.3), transparent 70%),
+  radial-gradient(ellipse 20% 7% at 50% 70%, rgba(180,255,255,.3), transparent 70%),
+  radial-gradient(ellipse 12% 5% at 85% 60%, rgba(180,255,255,.3), transparent 70%),
+  linear-gradient(rgba(0,90,140,.35), rgba(0,40,90,.5));
+  animation: aiCaus 2.2s ease-in-out .9s both; mix-blend-mode: screen; }
+.aqua-intro .ai-bubbles i { position: absolute; bottom: -40px; border-radius: 50%; border: 2px solid rgba(220,255,255,.85); background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.7), rgba(140,240,255,.15) 60%, transparent); animation: aiBub 1.8s ease-in .7s both; }
+.aqua-intro .ai-title { position: absolute; left: 50%; top: 42%; transform: translate(-50%,-50%); text-align: center; color: #e8ffff; animation: aiTitle 2.3s cubic-bezier(.2,.9,.2,1) .8s both; text-shadow: 0 0 18px rgba(80,240,255,.9), 0 0 50px rgba(0,180,255,.6); }
+.aqua-intro .ai-title span { display: block; font-size: 56px; animation: aiSpin 1.2s ease-out .8s both; }
+.aqua-intro .ai-title b { display: block; font: 900 clamp(36px, 8vw, 84px)/1 Manrope, system-ui, sans-serif; letter-spacing: .35em; background: linear-gradient(90deg, #7fffe8, #ffffff 40%, #3fd8ff 60%, #7fffe8); -webkit-background-clip: text; background-clip: text; color: transparent; background-size: 200% 100%; animation: aiShine 1.4s linear .9s infinite; }
+.aqua-intro .ai-title small { display: block; margin-top: 8px; font: 700 12px Manrope, system-ui, sans-serif; letter-spacing: .5em; opacity: .85; }
+@keyframes aiSweep { from { transform: translateX(-70%) skewX(-8deg); } to { transform: translateX(70%) skewX(-8deg); } }
+@keyframes aiCaus { 0% { opacity: 0; transform: scale(1.2); } 40% { opacity: 1; } 100% { opacity: 0; transform: scale(1) translateY(-4%); } }
+@keyframes aiBub { from { transform: translateY(0) scale(.6); opacity: 0; } 20% { opacity: 1; } to { transform: translateY(-115vh) scale(1.2); opacity: 0; } }
+@keyframes aiTitle { 0% { opacity: 0; transform: translate(-50%,-30%) scale(.6); filter: blur(10px); } 25% { opacity: 1; transform: translate(-50%,-50%) scale(1.06); filter: blur(0); } 75% { opacity: 1; transform: translate(-50%,-50%) scale(1); } 100% { opacity: 0; transform: translate(-50%,-60%) scale(1.15); filter: blur(6px); } }
+@keyframes aiSpin { from { transform: rotate(-200deg) scale(0); } to { transform: rotate(0) scale(1); } }
+@keyframes aiShine { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes aiOut { to { opacity: 0; } }

@@ -421,8 +421,11 @@ export class Ship {
     fx.lights.intensity = on ? 900 : 0;
     fx.hud.hidden = !on;
     if (on) this.supersonic && this.setSupersonic(false);
-    G.audio.whoosh(1.2, on ? 900 : 200, on ? 120 : 1200, 0.14);
-    G.audio.tone(on ? 220 : 440, 0.4, "sine", 0.06, on ? 110 : 880);
+    if (on) this.playAquaIntro();
+    else {
+      G.audio.whoosh(1.2, 200, 1200, 0.14);
+      G.audio.tone(440, 0.4, "sine", 0.06, 880);
+    }
     bus.emit("toast", {
       text: on
         ? "🌊 MODE AQUA — le Royal Talon se transforme : bouclier étanche, ailerons aquatiques, phares. Pique vers l'océan pour plonger · Maj : turbo aqua · G : sonar à trésors."
@@ -478,9 +481,133 @@ export class Ship {
     this.subFx = { shield, lights, bubbles, hud, fins, ring, ringT: 99 };
     return this.subFx;
   }
+  // ---------------------------------------------------------------- animation d'activation du Mode Aqua
+  private aqua: { t: number; vortex: THREE.Points; drops: THREE.Points; dropV: Float32Array; wave: THREE.Mesh; el: HTMLElement } | null = null;
+  private playAquaIntro() {
+    if (this.aqua) this.endAquaIntro();
+    const S = this.S;
+    const p = this.root.position;
+    // tourbillon d'eau en hélice autour du vaisseau
+    const N = 900;
+    const vg = new THREE.BufferGeometry();
+    vg.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(N * 3), 3));
+    const vcol = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) {
+      const c = new THREE.Color().setHSL(0.48 + Math.random() * 0.08, 1, 0.55 + Math.random() * 0.3);
+      vcol.set([c.r, c.g, c.b], i * 3);
+    }
+    vg.setAttribute("color", new THREE.Float32BufferAttribute(vcol, 3));
+    const vortex = new THREE.Points(vg, new THREE.PointsMaterial({ size: 0.35 * S, vertexColors: true, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+    vortex.frustumCulled = false;
+    // gerbe de gouttes qui jaillit
+    const M = 500;
+    const dg = new THREE.BufferGeometry();
+    const dpos = new Float32Array(M * 3);
+    const dropV = new Float32Array(M * 3);
+    for (let i = 0; i < M; i++) {
+      dpos.set([p.x, p.y, p.z], i * 3);
+      const a = Math.random() * Math.PI * 2,
+        sp = (6 + Math.random() * 14) * S * 0.5;
+      dropV.set([Math.cos(a) * sp, (10 + Math.random() * 18) * S * 0.4, Math.sin(a) * sp], i * 3);
+    }
+    dg.setAttribute("position", new THREE.Float32BufferAttribute(dpos, 3));
+    const drops = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xdffbff, size: 0.28 * S, transparent: true, opacity: 0, depthWrite: false }));
+    drops.frustumCulled = false;
+    // onde de choc liquide (anneau qui s'étend)
+    const wave = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 96), new THREE.MeshBasicMaterial({ color: 0x7fffe8, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+    wave.rotation.x = -Math.PI / 2;
+    G.scene.add(vortex, drops, wave);
+    // écran : rideau d'eau, reflets, titre
+    const el = document.createElement("div");
+    el.className = "aqua-intro";
+    el.innerHTML = `<div class="ai-wave"></div><div class="ai-caustics"></div><div class="ai-bubbles">${Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 9) * 0.12}s;width:${6 + (i % 5) * 5}px;height:${6 + (i % 5) * 5}px"></i>`).join("")}</div><div class="ai-title"><span>🌊</span><b>MODE AQUA</b><small>ROYAL TALON · TRANSFORMATION</small></div>`;
+    document.body.appendChild(el);
+    this.aqua = { t: 0, vortex, drops, dropV, wave, el };
+    const fx = this.ensureSubFx();
+    fx.fins.scale.setScalar(0.001);
+    fx.shield.scale.multiplyScalar(0.15);
+    // son : grondement d'eau, montée, accord sonar
+    G.audio.whoosh(2.2, 120, 1800, 0.18);
+    setTimeout(() => G.audio.whoosh(0.8, 2400, 200, 0.12), 900);
+    [392, 523, 659, 784, 1046].forEach((f, i) => setTimeout(() => G.audio.tone(f, 0.5, "sine", 0.05, f * 1.01), 1100 + i * 110));
+    setTimeout(() => G.audio.tone(1240, 0.4, "sine", 0.06, 1180), 2000);
+    bus.emit("shake", 0.5);
+  }
+  private endAquaIntro() {
+    const a = this.aqua;
+    if (!a) return;
+    G.scene.remove(a.vortex, a.drops, a.wave);
+    a.vortex.geometry.dispose();
+    a.drops.geometry.dispose();
+    a.el.remove();
+    this.aqua = null;
+    const fx = this.subFx;
+    if (fx) {
+      fx.fins.scale.setScalar(1);
+      fx.shield.scale.set(16 * this.S, 7 * this.S, 20 * this.S);
+    }
+  }
+  private stepAquaIntro(dt: number) {
+    const a = this.aqua;
+    const fx = this.subFx;
+    if (!a || !fx) return;
+    a.t += dt;
+    const t = a.t;
+    const S = this.S;
+    const p = this.root.position;
+    const k = (x: number) => Math.min(1, Math.max(0, x));
+    const back = (x: number) => 1 + 2.7 * Math.pow(x - 1, 3) + 1.7 * Math.pow(x - 1, 2); // easeOutBack
+    // 1) tourbillon : hélice qui monte et se resserre autour du vaisseau (0 → 1.8 s)
+    const vp = a.vortex.geometry.attributes.position as THREE.BufferAttribute;
+    const n = vp.count;
+    const tight = 1 - k((t - 0.6) / 1.2) * 0.75;
+    for (let i = 0; i < n; i++) {
+      const f = i / n;
+      const ang = f * Math.PI * 16 + t * 9;
+      const r = (14 + Math.sin(f * 40 + t * 3) * 1.5) * S * tight * (0.6 + f * 0.6);
+      const y = (f * 26 - 10) * S * 0.6 * k(t / 0.5) + Math.sin(t * 4 + f * 20) * S;
+      vp.setXYZ(i, p.x + Math.cos(ang) * r, p.y + y, p.z + Math.sin(ang) * r);
+    }
+    vp.needsUpdate = true;
+    (a.vortex.material as THREE.PointsMaterial).opacity = t < 1.8 ? 0.95 : Math.max(0, 0.95 - (t - 1.8) * 2);
+    // 2) éclatement (1.2 s) : gouttes projetées + onde liquide
+    if (t > 1.2) {
+      const dp = a.drops.geometry.attributes.position as THREE.BufferAttribute;
+      const st = dt;
+      for (let i = 0; i < dp.count; i++) {
+        a.dropV[i * 3 + 1] -= 22 * S * 0.4 * st;
+        dp.setXYZ(i, dp.getX(i) + a.dropV[i * 3] * st, dp.getY(i) + a.dropV[i * 3 + 1] * st, dp.getZ(i) + a.dropV[i * 3 + 2] * st);
+      }
+      dp.needsUpdate = true;
+      (a.drops.material as THREE.PointsMaterial).opacity = Math.max(0, 1 - (t - 1.2) / 1.4);
+      const w = (t - 1.2) / 1.2;
+      a.wave.position.set(p.x, Math.max(SEA + 0.3, p.y - 2 * S), p.z);
+      a.wave.scale.setScalar((6 + w * 70) * S);
+      (a.wave.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 0.9 * (1 - w));
+    } else {
+      // avant l'éclatement, les gouttes restent collées au vaisseau
+      const dp = a.drops.geometry.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < dp.count; i++) dp.setXYZ(i, p.x, p.y, p.z);
+      dp.needsUpdate = true;
+    }
+    // 3) bouclier qui se gonfle (1.2 → 1.8 s) avec ondulation
+    const sh = k((t - 1.2) / 0.6);
+    const wob = 1 + Math.sin(t * 22) * 0.06 * (1 - sh);
+    fx.shield.scale.set(16 * S * (0.15 + 0.85 * back(sh)) * wob, 7 * S * (0.15 + 0.85 * back(sh)) / wob, 20 * S * (0.15 + 0.85 * back(sh)) * wob);
+    (fx.shield.material as THREE.MeshBasicMaterial).opacity = 0.12 + (1 - sh) * 0.35 * (t > 1.2 ? 1 : 0);
+    // 4) ailerons qui se déploient (1.5 → 2.3 s), hélices qui démarrent
+    fx.fins.scale.setScalar(Math.max(0.001, back(k((t - 1.5) / 0.8))));
+    fx.lights.intensity = t > 2 ? 900 : t > 1.9 ? (Math.random() > 0.5 ? 900 : 0) : 0;
+    if (t > 2.8) this.endAquaIntro();
+  }
+
   private updateSubmarine(dt: number, t: number) {
     const fx = this.subFx;
     if (!fx) return;
+    if (this.aqua) {
+      this.stepAquaIntro(dt);
+      if (this.aqua) return;
+    }
     const p = this.root.position;
     const under = this.submarine && p.y < SEA - 1;
     (fx.shield.material as THREE.MeshBasicMaterial).opacity = 0.08 + Math.sin(t * 3) * 0.03 + (under ? 0.05 : 0);
