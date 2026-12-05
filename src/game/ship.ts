@@ -5,6 +5,7 @@ import { mat, HoloScreen } from "../world/materials";
 import { buildShipModel, buildSmallShipModel, cloakMaterial, cloakTime } from "./shipmodel";
 import { cyl, glowLine } from "../world/build";
 import { SPACE_Y } from "./space";
+import { SEA } from "../world/terrain";
 
 export type ShipView = "cockpit" | "chase" | "cinematic";
 
@@ -398,6 +399,131 @@ export class Ship {
   }
 
   // ---------------------------------------------------------------- mode furtif
+  // ---------------------------------------------------------------- MODE SOUS-MARIN
+  /** le vaisseau plonge sous l'océan : bouclier étanche, phares, hélices, sonar */
+  submarine = false;
+  private subFx: { shield: THREE.Mesh; lights: THREE.SpotLight; bubbles: THREE.Points; hud: HTMLElement; fins: THREE.Group; ring: THREE.Mesh; ringT: number } | null = null;
+  private sonarWave() {
+    const fx = this.ensureSubFx();
+    fx.ringT = 0;
+    fx.ring.position.copy(this.root.position);
+    G.audio.tone(900, 0.6, "sine", 0.08, 300);
+  }
+  private sonarT = 0;
+  setSubmarine(on: boolean) {
+    if (on === this.submarine) return;
+    if (!on && this.root.position.y < SEA - 1) return bus.emit("toast", { text: "🌊 Remonte d'abord à la surface (Espace) pour quitter le Mode Aqua.", kind: "warn" });
+    if (G.space?.active) return bus.emit("toast", { text: "Pas d'océan dans l'espace !", kind: "warn" });
+    this.submarine = on;
+    const fx = this.ensureSubFx();
+    fx.shield.visible = on;
+    fx.fins.visible = on;
+    fx.lights.intensity = on ? 900 : 0;
+    fx.hud.hidden = !on;
+    if (on) this.supersonic && this.setSupersonic(false);
+    G.audio.whoosh(1.2, on ? 900 : 200, on ? 120 : 1200, 0.14);
+    G.audio.tone(on ? 220 : 440, 0.4, "sine", 0.06, on ? 110 : 880);
+    bus.emit("toast", {
+      text: on
+        ? "🌊 MODE AQUA — le Royal Talon se transforme : bouclier étanche, ailerons aquatiques, phares. Pique vers l'océan pour plonger · Maj : turbo aqua · G : sonar à trésors."
+        : "Mode Aqua désactivé."
+    });
+  }
+  private ensureSubFx() {
+    if (this.subFx) return this.subFx;
+    const S = this.S;
+    const shield = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 40, 24),
+      new THREE.MeshBasicMaterial({ color: 0x5fd8ff, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+    );
+    shield.scale.set(16 * S, 7 * S, 20 * S);
+    shield.visible = false;
+    this.root.add(shield);
+    const lights = new THREE.SpotLight(0xdff4ff, 0, 220, 0.55, 0.5, 1.2);
+    lights.position.set(0, 0, -10 * S);
+    lights.target.position.set(0, -12, -80 * S);
+    this.root.add(lights, lights.target);
+    const N = 220;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(N * 3), 3));
+    const bubbles = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xe8fbff, size: 0.35, transparent: true, opacity: 0.8, depthWrite: false }));
+    bubbles.frustumCulled = false;
+    bubbles.visible = false;
+    G.scene.add(bubbles);
+    // ailerons aquatiques lumineux (transformation Aqua)
+    const fins = new THREE.Group();
+    const finM = new THREE.MeshStandardMaterial({ color: 0x0a3a5a, emissive: 0x3fffe0, emissiveIntensity: 1.4, metalness: 0.7, roughness: 0.2, side: THREE.DoubleSide });
+    for (const sx of [-1, 1]) {
+      const f = new THREE.Mesh(new THREE.ConeGeometry(0.5 * S, 4 * S, 3), finM);
+      f.rotation.set(Math.PI / 2, 0, sx * 1.2);
+      f.position.set(sx * 6 * S, -1 * S, 3 * S);
+      fins.add(f);
+      const prop = new THREE.Mesh(new THREE.TorusGeometry(0.55 * S, 0.08 * S, 6, 20), finM);
+      prop.position.set(sx * 2.5 * S, -0.8 * S, 8 * S);
+      prop.userData.prop = true;
+      fins.add(prop);
+    }
+    const keel = new THREE.Mesh(new THREE.BoxGeometry(0.2 * S, 1.2 * S, 6 * S), finM);
+    keel.position.set(0, -1.6 * S, 2 * S);
+    fins.add(keel);
+    fins.visible = false;
+    this.root.add(fins);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 6, 64), new THREE.MeshBasicMaterial({ color: 0x7fffe8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    ring.rotation.x = Math.PI / 2;
+    G.scene.add(ring);
+    const hud = document.createElement("div");
+    hud.className = "sub-hud";
+    hud.hidden = true;
+    document.body.appendChild(hud);
+    this.subFx = { shield, lights, bubbles, hud, fins, ring, ringT: 99 };
+    return this.subFx;
+  }
+  private updateSubmarine(dt: number, t: number) {
+    const fx = this.subFx;
+    if (!fx) return;
+    const p = this.root.position;
+    const under = this.submarine && p.y < SEA - 1;
+    (fx.shield.material as THREE.MeshBasicMaterial).opacity = 0.08 + Math.sin(t * 3) * 0.03 + (under ? 0.05 : 0);
+    fx.fins.children.forEach((c) => c.userData.prop && (c.rotation.z += dt * (4 + this.speed * 0.3)));
+    if (fx.ringT < 2) {
+      fx.ringT += dt;
+      fx.ring.scale.setScalar(5 + fx.ringT * 260);
+      (fx.ring.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 0.8 * (1 - fx.ringT / 2));
+    } else (fx.ring.material as THREE.MeshBasicMaterial).opacity = 0;
+    fx.bubbles.visible = under && G.mode === "ship";
+    if (fx.bubbles.visible) {
+      const a = fx.bubbles.geometry.attributes.position as THREE.BufferAttribute;
+      const back = this.forward().multiplyScalar(-14 * this.S);
+      for (let i = 0; i < a.count; i++) {
+        let y = a.getY(i) + dt * (2 + (i % 5));
+        if (y > SEA || Math.random() < dt * (0.5 + this.speed * 0.05)) {
+          a.setXYZ(i, p.x + back.x + (Math.random() - 0.5) * 6, p.y + back.y + (Math.random() - 0.5) * 3, p.z + back.z + (Math.random() - 0.5) * 6);
+          continue;
+        }
+        a.setY(i, y);
+      }
+      a.needsUpdate = true;
+    }
+    if (!this.submarine || G.mode !== "ship") {
+      fx.hud.hidden = true;
+      return;
+    }
+    fx.hud.hidden = false;
+    const depth = Math.max(0, SEA - p.y);
+    const floor = G.physics.terrain(p.x, p.z);
+    const atl = Math.hypot(p.x + 2350, p.z + 1850);
+    const dir = ((Math.atan2(-(-2350 - p.x), -(-1850 - p.z)) - this.yaw) * 180) / Math.PI;
+    const rel = ((dir % 360) + 540) % 360 - 180;
+    fx.hud.innerHTML = `<b>🌊 MODE AQUA</b><span>Profondeur ${depth.toFixed(0)} m</span><span>${Math.round(this.speed * 3.6)} km/h${under && G.input.down("ShiftLeft", "ShiftRight") ? " · TURBO" : ""}</span><span>G : sonar</span><span>Fond ${Math.max(0, p.y - floor).toFixed(0)} m</span><span>🐠 Atlantis ${atl > 1000 ? (atl / 1000).toFixed(1) + " km" : Math.round(atl) + " m"} ${Math.abs(rel) < 20 ? "⬆" : rel > 0 ? "⬅" : "➡"}</span>`;
+    if (under) {
+      this.sonarT -= dt;
+      if (this.sonarT <= 0) {
+        this.sonarT = atl < 600 ? 1.2 : 3;
+        G.audio.tone(1240, 0.18, "sine", 0.05, 1180);
+      }
+    }
+  }
+
   stealth = false;
   private originals = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
   setStealth(on: boolean) {
@@ -701,6 +827,7 @@ export class Ship {
     });
 
     if (G.mode !== "ship" || G.ship !== this) {
+      if (this.subFx) (this.subFx.hud.hidden = true), (this.subFx.bubbles.visible = false);
       this.updateIdleGround();
       this.checkFriends();
       this.root.visible = !this.friendHere;
@@ -715,7 +842,12 @@ export class Ship {
     if (inp.hit("KeyK")) this.setStealth(!this.stealth);
     if (inp.hit("KeyB")) this.setSupersonic(!this.supersonic);
     if (inp.hit("KeyV")) this.cycleView();
-    if (inp.hit("KeyF", "KeyE")) return this.exit();
+    if (inp.hit("KeyN")) this.setSubmarine(!this.submarine);
+    if (inp.hit("KeyF", "KeyE")) {
+      const p0 = this.root.position;
+      if (p0.y < SEA - 1 && Math.hypot(p0.x + 2350, p0.z + 1850) > 500) return bus.emit("toast", { text: "🌊 Remonte à la surface pour sortir (ou sors dans les dômes d'Atlantis Royale).", kind: "warn" });
+      return this.exit();
+    }
     if (inp.hit("KeyH")) this.land();
     if (inp.hit("KeyI") && !this.opts.small && G.cabin) return void G.cabin.enter();
     if (inp.hit("KeyO") && !this.opts.small) {
@@ -737,7 +869,13 @@ export class Ship {
     }
 
     const tech = G.missions.state.tech;
-    const maxSpeed = this.supersonic ? 950 : 140 * (tech.includes("fusion") ? 1.25 : 1);
+    const underWater = this.submarine && this.root.position.y < SEA - 1;
+    const aquaTurbo = underWater && inp.down("ShiftLeft", "ShiftRight");
+    if (underWater && inp.hit("KeyG")) {
+      this.sonarWave();
+      bus.emit("toast", { text: G.underwater?.sonar(this.root.position) ?? "📡 Sonar." });
+    }
+    const maxSpeed = underWater ? (aquaTurbo ? 110 : 55) : this.supersonic ? 950 : 140 * (tech.includes("fusion") ? 1.25 : 1);
     if (this.supersonic && !this.autopilot && !this.landed) this.throttle = Math.max(this.throttle, 0.9);
     const boost = inp.down("ShiftLeft", "ShiftRight") && this.canBoost();
     if (boost) this.energy = Math.max(0, this.energy - dt * 0.08);
@@ -836,7 +974,8 @@ export class Ship {
       if (this.autopilot && this.bumpCooldown <= 0 && this.autopilot.points.length < 8) this.autopilot.points.unshift(p.clone().add(new THREE.Vector3(0, 25, 0)));
       this.bumpCooldown = 1;
     }
-    const g = G.physics.ground(p.x, p.y - this.GEAR + 0.6, p.z, 0.6).y;
+    // mode sous-marin : le fond de l'océan remplace la surface de l'eau
+    const g = this.submarine ? Math.max(G.physics.terrain(p.x, p.z), ...G.physics.surfaces.map((f) => f(p.x, p.z)).filter((h) => h <= p.y - this.GEAR + 0.6)) : G.physics.ground(p.x, p.y - this.GEAR + 0.6, p.z, 0.6).y;
     if (p.y < g + this.GEAR) {
       const impact = -this.vy;
       p.y = g + this.GEAR;
@@ -855,9 +994,15 @@ export class Ship {
       }
     }
     G.audio.setEngine(this.engines ? (this.throttle + (boost ? 0.4 : 0)) * (this.stealth ? 0.25 : 1) : null);
+    this.updateSubmarine(dt, t);
     this.checkRings();
     if (!this.landed && p.y > 300) bus.emit("mission", { type: "altitude", y: p.y });
     this.updateCamera(dt);
+    // Mode Aqua sous l'eau : la caméra reste sous la surface (vraie vue sous-marine)
+    if (this.submarine && p.y < SEA - 1 && G.camera.position.y > SEA - 1.5) {
+      G.camera.position.y = SEA - 1.5;
+      G.camera.lookAt(p.clone().add(this.forward().multiplyScalar(30 * this.S)));
+    }
     if (this.view === "cockpit" && Math.floor(t * 10) !== Math.floor((t - dt) * 10)) {
       this.dash.refresh(t);
       this.sideScreens.forEach((sc) => sc.refresh(t));

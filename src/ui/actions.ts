@@ -29,6 +29,8 @@ function list(): Act[] {
       { icon: "⏻", label: "Moteurs", key: "KeyR" },
       { icon: "🛬", label: "Atterrir", key: "KeyH" },
       { icon: "🚀", label: "Supersonique", key: "KeyB" },
+      { icon: "🌊", label: G.ship?.submarine ? "Désactiver le Mode Aqua" : "Mode Aqua (sous-marin)", key: "KeyN" },
+      ...(G.ship?.submarine ? [{ icon: "📡", label: "Sonar à trésors", key: "KeyG" }] : []),
       { icon: "👁‍🗨", label: "Furtif", key: "KeyK" },
       { icon: "🛋", label: "Cabine", key: "KeyI" },
       { icon: "🌌", label: "Aller dans l'espace", key: "KeyO" },
