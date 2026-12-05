@@ -10,7 +10,7 @@ import { SEA } from "../world/terrain";
 export type ShipView = "cockpit" | "chase" | "cinematic";
 
 /** Échelle du Royal Talon : vaisseau colossal (~78 m de long, ~87 m d'envergure) avec une cabine habitable. */
-export const SHIP_SCALE = 6;
+export const SHIP_SCALE = 9;
 
 export interface ShipOptions {
   name: string;
@@ -258,8 +258,9 @@ export class Ship {
     const g = new THREE.Group();
     G.scene.add(g);
     const c = PAD;
-    cyl(g, 62, 0.35, mat.darkFloor, c.x, -0.2, c.z, { seg: 72 });
-    for (const [r, w] of [[60, 0.5], [41, 0.3], [19, 0.25]] as [number, number][]) {
+    const K = SHIP_SCALE / 6; // l'aire grandit avec le vaisseau
+    cyl(g, 62 * K, 0.35, mat.darkFloor, c.x, -0.2, c.z, { seg: 96 });
+    for (const [r, w] of ([[60, 0.5], [41, 0.3], [19, 0.25]] as [number, number][]).map(([r, w]) => [r * K, w * K] as [number, number])) {
       const ring = new THREE.Mesh(new THREE.RingGeometry(r - w, r, 96), this.padGlow);
       ring.rotation.x = -Math.PI / 2;
       ring.position.set(c.x, 0.17, c.z);
@@ -268,7 +269,7 @@ export class Ship {
     for (let k = 0; k < 12; k++) {
       const a = (k / 12) * Math.PI * 2;
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.6, 3, 10), mat.black);
-      post.position.set(c.x + Math.cos(a) * 62, 1.5, c.z + Math.sin(a) * 62);
+      post.position.set(c.x + Math.cos(a) * 62 * K, 1.5, c.z + Math.sin(a) * 62 * K);
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 8), this.padGlow);
       lamp.position.set(post.position.x, 3.2, post.position.z);
       g.add(post, lamp);
