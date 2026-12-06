@@ -65,7 +65,14 @@ function list(): Act[] {
   const pk = G.peacock?.active;
   const mq = G.miraculous?.hero;
   const el = G.elements?.elem;
+  const fl = G.flight?.active;
   const foot: Act[] = [
+    { icon: "🪽", label: fl ? "Atterrir" : "Voler (Y)", key: "KeyY" },
+    { icon: "🪽", label: "Ailes d'ange", fn: () => G.flight.setKind("ailes") },
+    { icon: "🦸", label: "Cape royale", fn: () => G.flight.setKind("cape") },
+    { icon: "🚀", label: "Jet-pack turbo", fn: () => G.flight.setKind("jetpack") },
+    ...(fl ? [{ icon: "🌀", label: "Tonneau (X)", key: "KeyX" }, { icon: "➰", label: "Looping", fn: () => G.flight.looping() }] : []),
+    { icon: "🍂", label: `Saison suivante (${G.seasons?.season ?? ""})`, fn: () => G.seasons.next() },
     { icon: "💼", label: G.economy?.job ? `Métier : ${G.economy.job.name}` : "Métiers et argent", fn: () => G.economy.jobsPanel() },
     { icon: "🛍", label: "Boutique royale", fn: () => G.economy.shopPanel() },
     { icon: el ? el.icon : "🔥", label: el ? `Élément ${el.name} (niv. ${G.elements.level()})` : "Pouvoirs élémentaires", fn: () => G.elements.panelOpen() },

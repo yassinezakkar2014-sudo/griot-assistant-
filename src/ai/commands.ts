@@ -61,6 +61,16 @@ function clause(raw: string): Intent | null {
   if (/\b(course|contre la montre|chrono)\b/.test(t) && !/\b(courses? au|faire les courses|eclair)\b/.test(t)) return { action: "race", target: /\b(aerienne|ciel|anneaux|vaisseau)\b/.test(t) ? "ciel" : /\b(mer|bateau|yacht)\b/.test(t) ? "mer" : /\b(arrete|stop|abandonne)\b/.test(t) ? "stop" : "route" };
   if (/\b(visite guidee|fais.moi visiter|visite du royaume|guide.moi|fais.moi la visite|stop visite|arrete la visite)\b/.test(t)) return { action: "tour", target: /\b(stop|arrete)\b/.test(t) ? "stop" : "start" };
 
+  // --- vol, saisons, monde de glace, intérieurs ---
+  if (/\b(ailes|cape|jet.?pack|voler|vole|vol libre|je veux voler|fais.moi voler)\b/.test(t) && !/\b(vaisseau|talon|avion|vol pour|vol vers|vers|jusqu|emmene)\b/.test(t)) {
+    const k = /\bailes\b/.test(t) ? "ailes" : /\bcape\b/.test(t) ? "cape" : /jet.?pack/.test(t) ? "jetpack" : "";
+    return { action: "fly", target: /\b(atterri\w*|arrete|stop)\b/.test(t) ? "off" : k || "on" };
+  }
+  if (/\b(printemps|ete|automne|hiver|saison)\b/.test(t) && !/\bhotel\b/.test(t)) {
+    const s = /printemps/.test(t) ? "printemps" : /\bete\b/.test(t) ? "ete" : /automne/.test(t) ? "automne" : /hiver/.test(t) ? "hiver" : "next";
+    return { action: "season", target: s };
+  }
+  if (/\b(monde de glace|royaume de givre|givre|chateau de glace|lac gele|patiner|patinage|pingouins?|traineau)\b/.test(t)) return { action: "teleport", target: /lac|patin/.test(t) ? "ice-lake" : "givre" };
   // --- métiers, argent, éléments, sous-marin, clans ---
   if (/\b(metiers?|travail|travailler|job|emploi|livreur|pilote de ligne|garde royal|medecin|chef cuisinier|gagner de l argent)\b/.test(t) && !/\b(vaisseau|talon)\b/.test(t)) {
     const j = /livr/.test(t) ? "livreur" : /pilote/.test(t) ? "pilote" : /garde/.test(t) ? "garde" : /medecin|docteur/.test(t) ? "medecin" : /chef|cuisin/.test(t) ? "chef" : /quitte|arrete|demissionne/.test(t) ? "quit" : "menu";

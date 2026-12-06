@@ -36,6 +36,10 @@ export class Player {
     this.emoteState = { id, t0: performance.now() };
     return true;
   }
+  /** pouvoir de vol actif (ailes, cape, jet-pack) */
+  flying = false;
+  /** sol glissant (lac gelé) */
+  slippery = false;
   /** identité secrète : pseudo caché aux autres joueurs, masque sur les yeux */
   secret = false;
   setSecret(on: boolean) {
@@ -163,8 +167,9 @@ export class Player {
     const right = new THREE.Vector3().crossVectors(fwd, UP);
     const wish = new THREE.Vector3().addScaledVector(fwd, fwdIn).addScaledVector(right, sideIn);
     if (wish.lengthSq() > 1) wish.normalize();
-    const maxSpeed = (run ? 8.5 : 4.6) * this.speedMul * (this.superSpeed ? (run ? 14 : 7) : 1);
-    const accel = this.onGround ? (this.superSpeed ? 9 : 14) : this.superSpeed ? 3 : 4;
+    const maxSpeed = (run ? 8.5 : 4.6) * this.speedMul * (this.superSpeed ? (run ? 14 : 7) : 1) * (this.flying ? (run ? 9 : 4.5) : 1);
+    // glace : on glisse (faible adhérence) ; en vol : contrôle aérien souple
+    const accel = this.flying ? 3.5 : this.onGround ? (this.slippery ? 1.2 : this.superSpeed ? 9 : 14) : this.superSpeed ? 3 : 4;
     this.velocity.x = damp(this.velocity.x, wish.x * maxSpeed, accel, dt);
     this.velocity.z = damp(this.velocity.z, wish.z * maxSpeed, accel, dt);
 

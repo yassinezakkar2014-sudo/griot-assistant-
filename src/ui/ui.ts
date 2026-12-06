@@ -1523,7 +1523,7 @@ export class UI {
         m === "ship" ? K("Souris", "Diriger") + K("W / S", "Poussée") + K("Espace / C", "Monter / descendre") + K("N", "🌊 Mode Aqua")
         : m === "car" || m === "boat" ? K("W / S", "Avancer / freiner") + K("A / D", "Tourner")
         : m === "ride" ? ""
-        : K("ZQSD", "Bouger") + K("Souris", "Regarder") + K("Espace", "Sauter") + K("O", "👁 Œil Céleste") + (G.elements?.elem ? K("G / H / N", `${G.elements.elem.icon} Pouvoirs`) : "");
+        : K("ZQSD", "Bouger") + K("Souris", "Regarder") + K("Espace", "Sauter") + K("O", "👁 Œil Céleste") + K("Y", "🪽 Voler") + (G.elements?.elem ? K("G / H / N", `${G.elements.elem.icon} Pouvoirs`) : "");
       html =
         `<div class="kh-title">⌨ Touches</div>` +
         move +
