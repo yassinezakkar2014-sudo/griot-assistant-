@@ -680,3 +680,6 @@ body:not(.aisam) .wallet, body:not(.aisam) .clan-board { display: none; }
 @keyframes aiSpin { from { transform: rotate(-200deg) scale(0); } to { transform: rotate(0) scale(1); } }
 @keyframes aiShine { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @keyframes aiOut { to { opacity: 0; } }
+.season-tag { position: fixed; left: max(16px, env(safe-area-inset-left)); top: 172px; z-index: 40; padding: 3px 9px; border-radius: 9px; background: rgba(8,14,28,.6); color: #e8f0ff; font: 600 11px Manrope, system-ui, sans-serif; pointer-events: none; }
+body:not(.aisam) .season-tag { display: none; }
+@media (max-width: 760px), (max-height: 500px) { .season-tag { top: 118px; font-size: 10px; } }

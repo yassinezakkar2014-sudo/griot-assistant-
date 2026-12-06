@@ -482,6 +482,20 @@ export async function runAction(action: string, target?: string | null): Promise
     }
     case "tour":
       return String(target) === "stop" ? G.tour.stop() : G.tour.start();
+    case "fly": {
+      const n = String(target ?? "on");
+      if (n === "off") return G.flight.toggle(false), "Atterrissage.";
+      if (n === "ailes" || n === "cape" || n === "jetpack") G.flight.setKind(n);
+      if (G.mode !== "foot") return "Le vol se lance à pied.";
+      if (!G.flight.active) G.flight.toggle(true);
+      return "Tu voles ! Espace pour monter, C pour descendre, Maj pour la vitesse, X pour un tonneau, Y pour atterrir.";
+    }
+    case "season": {
+      const n = String(target ?? "next");
+      if (n === "next") G.seasons.next();
+      else G.seasons.set(n as any);
+      return `Saison : ${G.seasons.season}.`;
+    }
     case "job": {
       const n = String(target ?? "menu");
       const e = G.economy;

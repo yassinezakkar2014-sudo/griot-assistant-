@@ -54,6 +54,7 @@ export const COUNTRIES: CountryDef[] = [
   { id: "seoul", name: "Séoul", x: 18000, z: 6000, r: 2600, style: "seoul", base: 8, hills: 70, ground: [0.32, 0.5, 0.3], desc: "gratte-ciel lumineux, tour sur la colline, porte du palais, fleuve et ponts", keep: [[380, 300, 110], [-320, -300, 70]] },
   { id: "suisse", name: "Suisse", x: -17000, z: 9000, r: 2800, style: "alps", base: 10, hills: 90, ground: [0.3, 0.55, 0.28], desc: "Alpes enneigées, chalets, lac bleu, grand sommet pyramidal et téléphérique", keep: [[-360, 320, 140]] },
   { id: "santorin", name: "Santorin", x: -3000, z: 19000, r: 2200, style: "santorin", base: 70, hills: 30, ground: [0.72, 0.62, 0.46], desc: "île grecque : maisons blanches, dômes bleus, moulins, falaises et coucher de soleil", keep: [[300, 260, 60], [-280, 300, 50]] },
+  { id: "givre", name: "Royaume de Givre", x: -11500, z: 16500, r: 2300, style: "snow", base: 10, hills: 140, ground: [0.92, 0.95, 1], desc: "château de glace, lac gelé, traîneaux, pingouins et aurores boréales", keep: [[300, -300, 200], [-500, 400, 260]] },
   { id: "zambara", name: "Zambara", x: 13000, z: -25500, r: 3000, style: "savanna", base: 6, hills: 55, ground: [0.66, 0.54, 0.26], desc: "grandes plaines et villages royaux" }
 ];
 
