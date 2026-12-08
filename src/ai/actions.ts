@@ -55,6 +55,8 @@ export interface Place {
   fly?: () => THREE.Vector3;
   /** lieu dans l'espace (station, Lune) */
   space?: boolean;
+  /** orientation à l'arrivée (sinon on garde la sienne) */
+  yaw?: number;
 }
 
 function ground(x: number, z: number) {
@@ -248,7 +250,8 @@ export async function runAction(action: string, target?: string | null): Promise
         ship.flyTo(new THREE.Vector3(0, BASE[6] + 3.5, -48), "Retour au palais");
         return "Retour vers la plate-forme du palais.";
       }
-      G.player.teleport(pl.pos(), G.player.yaw);
+      G.player.teleport(pl.pos(), pl.yaw ?? G.player.yaw);
+      if (pl.yaw !== undefined) G.player.yaw = pl.yaw;
       return `Bienvenue dans ${pl.name}.`;
     }
     case "prepare_ship":
@@ -489,6 +492,41 @@ export async function runAction(action: string, target?: string | null): Promise
       if (G.mode !== "foot") return "Le vol se lance à pied.";
       if (!G.flight.active) G.flight.toggle(true);
       return "Tu voles ! Espace pour monter, C pour descendre, Maj pour la vitesse, X pour un tonneau, Y pour atterrir.";
+    }
+    case "dragon": {
+      const n = String(target ?? "nest");
+      if (n === "ride") return G.dragons.toggleRide(), G.dragons.riding ? "En selle sur ton dragon !" : "Va au Nid des dragons pour faire éclore un œuf.";
+      if (n === "off") return G.dragons.dismount(), "Pied à terre.";
+      if (n === "fire") return G.dragons.riding ? "Appuie sur F ou clique pour cracher du feu sur les cibles !" : "Monte d'abord sur ton dragon (K).";
+      return runAction("teleport", "dragons");
+    }
+    case "desert": {
+      const n = String(target ?? "go");
+      if (n === "storm") return G.desert.sandstorm(), "Tempête de sable !";
+      if (n === "inside") return G.desert.enter(), "Bienvenue dans la Grande Pyramide. Attention aux pièges !";
+      return runAction("teleport", "pyramides");
+    }
+    case "fashion": {
+      if (String(target) === "runway") return runAction("teleport", "podium");
+      return G.fashion.open(), "Voici ta garde-robe royale.";
+    }
+    case "concert": {
+      const n = String(target ?? "go");
+      if (n === "stop") return G.concert.stop(), "Musique arrêtée.";
+      if (n === "dj") return G.concert.openPanel(), "Au pupitre du DJ : choisis ton style !";
+      if (["afro", "electro", "pop", "oriental", "hiphop", "valse"].includes(n)) return G.concert.play(n as any), "C'est parti pour le son !";
+      return runAction("teleport", "concert");
+    }
+    case "event": {
+      const n = String(target ?? "menu");
+      if (n === "menu") return G.events.open(), "Voici les événements spéciaux.";
+      G.events.set(n as any);
+      return runAction("teleport", "event");
+    }
+    case "photo": {
+      if (String(target) === "gallery") return G.photo.openGallery(), "Voici ta galerie photo.";
+      G.photo.toggle(true);
+      return "Mode photo activé : choisis un filtre, une pose, puis 📷.";
     }
     case "season": {
       const n = String(target ?? "next");

@@ -284,6 +284,34 @@ export class Humanoid {
     if (l.acc.includes("barbe")) add(this.accG, new THREE.SphereGeometry(0.075, 16, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), this.hairMat, 0, 0.1, -0.04).scale.set(1.05, 0.9, 0.9);
     if (l.acc.includes("collier")) add(this.styleG, new THREE.TorusGeometry(0.075, 0.008, 6, 24), gold, 0, 0.6, -0.02).rotation.x = Math.PI / 2 - 0.3;
     if (l.acc.includes("montre")) add(this.armL.lower, new THREE.CylinderGeometry(0.045, 0.045, 0.03, 14), gold, 0, -0.26, 0);
+    // nouveaux accessoires de la garde-robe
+    if (l.acc.includes("chapeau")) {
+      const felt = new THREE.MeshStandardMaterial({ color: 0x15151a, roughness: 0.6 });
+      add(this.accG, new THREE.CylinderGeometry(0.2, 0.2, 0.012, 28), felt, 0, 0.255, 0.01);
+      add(this.accG, new THREE.CylinderGeometry(0.11, 0.115, 0.16, 24), felt, 0, 0.34, 0.01);
+      add(this.accG, new THREE.CylinderGeometry(0.116, 0.116, 0.03, 24), new THREE.MeshStandardMaterial({ color: 0x8a1f2a }), 0, 0.28, 0.01);
+    }
+    if (l.acc.includes("tiare")) {
+      add(this.accG, new THREE.TorusGeometry(0.11, 0.006, 6, 28, Math.PI), gold, 0, 0.24, 0.0).rotation.set(-0.35, 0, 0);
+      for (let k = 0; k < 5; k++) add(this.accG, new THREE.OctahedronGeometry(0.014 + (k === 2 ? 0.01 : 0)), new THREE.MeshStandardMaterial({ color: 0xbfe8ff, emissive: 0x4a8aff, emissiveIntensity: 0.6, roughness: 0.05 }), Math.cos(Math.PI * (0.15 + k * 0.175)) * 0.11, 0.27 + Math.sin(Math.PI * (0.15 + k * 0.175)) * 0.03, -0.06);
+    }
+    if (l.acc.includes("noeud")) {
+      const bow = new THREE.MeshStandardMaterial({ color: 0x0a0a10, roughness: 0.4 });
+      for (const s of [-1, 1]) add(this.styleG, new THREE.ConeGeometry(0.025, 0.05, 4).rotateZ((s * Math.PI) / 2), bow, s * 0.026, 0.535, -0.1);
+    }
+    if (l.acc.includes("foulard")) add(this.styleG, new THREE.TorusGeometry(0.085, 0.028, 8, 20), new THREE.MeshStandardMaterial({ color: l.topColor ^ 0xffffff, roughness: 0.8 }), 0, 0.54, 0.0).rotation.x = Math.PI / 2 - 0.15;
+    if (l.acc.includes("casque")) {
+      const hp = new THREE.MeshStandardMaterial({ color: 0x1a1a22, metalness: 0.5, roughness: 0.3 });
+      add(this.accG, new THREE.TorusGeometry(0.135, 0.012, 8, 24, Math.PI), hp, 0, 0.13, 0.0);
+      for (const s of [-1, 1]) add(this.accG, new THREE.CylinderGeometry(0.045, 0.045, 0.03, 16).rotateZ(Math.PI / 2), hp, s * 0.13, 0.12, 0);
+    }
+    if (l.acc.includes("bandeau")) add(this.accG, new THREE.CylinderGeometry(0.13, 0.13, 0.035, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0xe8304a, side: THREE.DoubleSide }), 0, 0.2, 0.01);
+    if (l.acc.includes("bonnet")) {
+      add(this.accG, new THREE.ConeGeometry(0.13, 0.3, 20), new THREE.MeshStandardMaterial({ color: 0xc81a2a, roughness: 0.9 }), 0, 0.37, 0.03).rotation.x = 0.35;
+      add(this.accG, new THREE.TorusGeometry(0.125, 0.025, 8, 20), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), 0, 0.23, 0.01).rotation.x = Math.PI / 2;
+      add(this.accG, new THREE.SphereGeometry(0.03, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffffff }), 0, 0.49, 0.12);
+    }
+    if (l.acc.includes("citrouille")) add(this.accG, new THREE.SphereGeometry(0.06, 12, 8), new THREE.MeshStandardMaterial({ color: 0xff7a1a, emissive: 0x6a2000, emissiveIntensity: 0.6 }), 0.0, 0.33, 0.02).scale.set(1.2, 0.85, 1.2);
     // ---- morphologie
     const w = l.build === "fin" ? 0.9 : l.build === "costaud" ? 1.16 : 1;
     const h = Math.max(0.85, Math.min(1.12, l.height || 1));

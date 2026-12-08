@@ -683,3 +683,28 @@ body:not(.aisam) .wallet, body:not(.aisam) .clan-board { display: none; }
 .season-tag { position: fixed; left: max(16px, env(safe-area-inset-left)); top: 172px; z-index: 40; padding: 3px 9px; border-radius: 9px; background: rgba(8,14,28,.6); color: #e8f0ff; font: 600 11px Manrope, system-ui, sans-serif; pointer-events: none; }
 body:not(.aisam) .season-tag { display: none; }
 @media (max-width: 760px), (max-height: 500px) { .season-tag { top: 118px; font-size: 10px; } }
+/* dragons, désert, mode, événements, photo */
+.dragon-hud, .event-hud { position: fixed; left: 50%; transform: translateX(-50%); z-index: 40; padding: 6px 14px; border-radius: 999px; background: rgba(8,12,24,.78); border: 1px solid rgba(255,214,122,.5); color: #f4ecd8; font: 600 13px Manrope, system-ui, sans-serif; pointer-events: none; white-space: nowrap; max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis; }
+.dragon-hud { bottom: 96px; }
+.event-hud { top: 58px; }
+.dragon-hud[hidden], .event-hud[hidden], .photo-frame[hidden], .photo-ui[hidden] { display: none; }
+.sandstorm { position: fixed; inset: 0; z-index: 5; pointer-events: none; opacity: 0; transition: opacity 1.5s; background: radial-gradient(ellipse at 50% 60%, rgba(214,160,90,.35), rgba(170,110,50,.85)); }
+.camera-flash { position: fixed; inset: 0; z-index: 90; pointer-events: none; background: #fff; opacity: 0; transition: opacity .12s; }
+.wardrobe .wr-tabs, .wardrobe .wr-parts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.wardrobe .wr-tabs button, .wardrobe .wr-parts button { padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: inherit; cursor: pointer; font: inherit; }
+.wardrobe button.on, .photo-ui button.on, .garage-panel .gp-grid button.on { background: rgba(255,214,122,.25); border-color: #ffd27a; }
+.wardrobe .wr-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.wardrobe .wr-swatches button { aspect-ratio: 1; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); cursor: pointer; }
+.wardrobe .wr-swatches button.on { border-color: #ffd27a; box-shadow: 0 0 0 3px rgba(255,214,122,.4); }
+.photo-ui { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 95; display: grid; gap: 8px; justify-items: center; width: min(96vw, 720px); color: #f4ecd8; font: 600 13px Manrope, system-ui, sans-serif; }
+.photo-ui .pu-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 6px; border-radius: 16px; background: rgba(8,12,24,.72); backdrop-filter: blur(6px); }
+.photo-ui .pu-row button { padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: inherit; font: inherit; cursor: pointer; }
+.photo-ui .pu-snap { width: 68px; height: 68px; border-radius: 50%; border: 4px solid #fff; background: #ffd27a; font-size: 26px; cursor: pointer; box-shadow: 0 4px 18px rgba(0,0,0,.5); }
+.photo-frame { position: fixed; inset: 10px; z-index: 92; pointer-events: none; border: 10px solid #d8b25a; border-radius: 6px; box-shadow: inset 0 0 0 3px #7a5a18, 0 0 0 3px #7a5a18; }
+.photo-frame span { position: absolute; top: -4px; left: 50%; transform: translate(-50%, -50%); padding: 2px 14px; background: #d8b25a; color: #2a1c04; font: 700 14px Georgia, serif; border-radius: 6px; white-space: nowrap; }
+.photo-gallery .pg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin: 10px 0; }
+.photo-gallery .pg-grid figure { margin: 0; display: grid; gap: 4px; }
+.photo-gallery .pg-grid img { width: 100%; border-radius: 10px; display: block; }
+.photo-gallery .pg-grid figcaption { display: flex; gap: 6px; }
+.photo-gallery .pg-grid button, .photo-gallery .pg-grid a { flex: 1; text-align: center; padding: 4px; border-radius: 8px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: inherit; text-decoration: none; cursor: pointer; font: inherit; }
+body.photo-mode > *:not(#scene):not(.photo-ui):not(.photo-frame):not(.camera-flash):not(.photo-gallery):not(script) { visibility: hidden; }
