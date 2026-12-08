@@ -132,6 +132,15 @@ export class Economy {
     this.render();
     if (n > 0 && why) bus.emit("toast", { text: `💰 +${n} pièces (${why})` });
   }
+  /** dépenser des pièces : faux (et message) si le joueur n'en a pas assez */
+  spend(n: number, what = "") {
+    if (this.coins < n) {
+      bus.emit("toast", { text: `💰 Il te faut ${n} pièces${what ? ` pour ${what}` : ""} (tu en as ${this.coins}). Travaille avec un métier pour en gagner !`, kind: "warn" });
+      return false;
+    }
+    this.add(-n);
+    return true;
+  }
   private pay(n: number, why: string) {
     const bonus = G.clans?.bonus() ?? 1;
     this.add(Math.round(n * bonus), why + (bonus > 1 ? " · bonus de clan" : ""));

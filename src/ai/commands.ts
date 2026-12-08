@@ -61,6 +61,15 @@ function clause(raw: string): Intent | null {
   if (/\b(course|contre la montre|chrono)\b/.test(t) && !/\b(courses? au|faire les courses|eclair)\b/.test(t)) return { action: "race", target: /\b(aerienne|ciel|anneaux|vaisseau)\b/.test(t) ? "ciel" : /\b(mer|bateau|yacht)\b/.test(t) ? "mer" : /\b(arrete|stop|abandonne)\b/.test(t) ? "stop" : "route" };
   if (/\b(visite guidee|fais.moi visiter|visite du royaume|guide.moi|fais.moi la visite|stop visite|arrete la visite)\b/.test(t)) return { action: "tour", target: /\b(stop|arrete)\b/.test(t) ? "stop" : "start" };
 
+  // --- grand palais, dragons, désert, mode, concerts, événements, photo ---
+  if (/\b(grand palais|interieur du palais imperial|ascenseurs? du palais|palais geant)\b/.test(t)) return { action: "teleport", target: "grand-palais" };
+  if (/\b(dragons?|oeuf de dragon|nid des dragons)\b/.test(t)) return { action: "dragon", target: /\b(monte|chevauche|selle|vole avec|ride)\b/.test(t) ? "ride" : /\b(descend|pied a terre)\b/.test(t) ? "off" : /\b(feu|crache|souffle)\b/.test(t) ? "fire" : "nest" };
+  if (/\b(pyramides?|desert|oasis|chameaux?|tempete de sable|sphinx|gardien des sables)\b/.test(t)) return { action: "desert", target: /tempete/.test(t) ? "storm" : /\b(entre|interieur|dans la)\b/.test(t) ? "inside" : "go" };
+  if (/\b(garde.?robe|tenues?|habille.moi|change (ma|de) tenue|vetements|defile|defiler|podium|mode)\b/.test(t) && !/\b(mode (photo|aqua|furtif|supersonique|nuit|jour|local|sous))\b/.test(t)) return { action: "fashion", target: /\b(defile|defiler|podium)\b/.test(t) ? "runway" : "wardrobe" };
+  if (/\b(concert|dj|musique|scene|danse avec la foule|boite de nuit|soiree)\b/.test(t) && !/\b(arrete|coupe|stop)\b.*\bmusique\b/.test(t)) return { action: "concert", target: /\bdj\b/.test(t) ? "dj" : /\b(afro|electro|pop|oriental|hip.?hop|valse)\b/.exec(t)?.[1]?.replace("-", "") ?? "go" };
+  if (/\b(arrete|coupe|stop)\b.*\b(musique|concert)\b/.test(t)) return { action: "concert", target: "stop" };
+  if (/\b(noel|halloween|aid|nouvel an|bonne annee|evenements?|fete)\b/.test(t)) return { action: "event", target: /noel/.test(t) ? "noel" : /halloween/.test(t) ? "halloween" : /\baid\b/.test(t) ? "aid" : /nouvel an|bonne annee/.test(t) ? "nouvelan" : "menu" };
+  if (/\b(mode photo|prends? (une )?photo|selfie|galerie|appareil photo)\b/.test(t)) return { action: "photo", target: /galerie/.test(t) ? "gallery" : "on" };
   // --- vol, saisons, monde de glace, intérieurs ---
   if (/\b(ailes|cape|jet.?pack|voler|vole|vol libre|je veux voler|fais.moi voler)\b/.test(t) && !/\b(vaisseau|talon|avion|vol pour|vol vers|vers|jusqu|emmene)\b/.test(t)) {
     const k = /\bailes\b/.test(t) ? "ailes" : /\bcape\b/.test(t) ? "cape" : /jet.?pack/.test(t) ? "jetpack" : "";

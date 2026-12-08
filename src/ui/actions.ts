@@ -59,6 +59,7 @@ function list(): Act[] {
       { icon: "🛥", label: "Débarquer", fn: () => void G.yacht.disembark() },
       ...common
     ];
+  if (mode === "ride" && G.dragons?.riding) return [{ icon: "🔥", label: "Souffle de feu (F)", key: "KeyF" }, { icon: "⇲", label: "Descendre du dragon", key: "KeyK" }, ...common];
   if (mode === "ride") return [{ icon: "⇲", label: "Descendre", key: "KeyE" }, ...common];
   const eye = G.eye?.active;
   const pvp = G.pvp?.on;
@@ -72,6 +73,13 @@ function list(): Act[] {
     { icon: "🦸", label: "Cape royale", fn: () => G.flight.setKind("cape") },
     { icon: "🚀", label: "Jet-pack turbo", fn: () => G.flight.setKind("jetpack") },
     ...(fl ? [{ icon: "🌀", label: "Tonneau (X)", key: "KeyX" }, { icon: "➰", label: "Looping", fn: () => G.flight.looping() }] : []),
+    { icon: "🐉", label: G.dragons?.model ? `Chevaucher mon dragon (K) · niv. ${G.dragons.level()}` : "Dragons : aller au Nid", fn: () => (G.dragons?.model ? G.dragons.toggleRide() : bus.emit("griot:say", { text: "emmène-moi au nid des dragons" })) },
+    { icon: "👗", label: "Garde-robe", fn: () => G.fashion.open() },
+    { icon: "📸", label: "Mode photo", fn: () => G.photo.toggle(true) },
+    { icon: "🖼", label: "Ma galerie photo", fn: () => G.photo.openGallery() },
+    { icon: "🎉", label: G.events?.active ? `Événement : ${G.events.active}` : "Événements spéciaux", fn: () => G.events.open() },
+    { icon: "🎧", label: "Concert / DJ", fn: () => G.concert.openPanel() },
+    { icon: "🌪", label: "Tempête de sable", fn: () => G.desert.sandstorm() },
     { icon: "🍂", label: `Saison suivante (${G.seasons?.season ?? ""})`, fn: () => G.seasons.next() },
     { icon: "💼", label: G.economy?.job ? `Métier : ${G.economy.job.name}` : "Métiers et argent", fn: () => G.economy.jobsPanel() },
     { icon: "🛍", label: "Boutique royale", fn: () => G.economy.shopPanel() },
