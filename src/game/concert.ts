@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { G, bus } from "../core";
 import { findFree, imperialCands } from "./spots";
+import { DOMAIN_SLOTS } from "../world/imperialdomain";
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 type StyleId = "afro" | "electro" | "pop" | "oriental" | "hiphop" | "valse";
@@ -54,7 +55,7 @@ export class Concert {
   private auto = true;
 
   build() {
-    const p = findFree(imperialCands([0, -220], [260, -200], [-260, -200], [300, 0], [-300, 40], [0, 220]), 30, 40);
+    const p = findFree([DOMAIN_SLOTS.concert.clone(), ...imperialCands([330, -380], [-330, -380], [330, 250])], 30, 40);
     this.pos.copy(p);
     const root = new THREE.Group();
     G.scene.add(root);

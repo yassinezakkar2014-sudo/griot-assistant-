@@ -64,8 +64,8 @@ function ground(x: number, z: number) {
 }
 
 function beach() {
-  for (let x = -600; x > -1600; x -= 10) if (G.physics.terrain(x, 0) < SEA + 2) return ground(x + 25, 0);
-  return ground(-900, 0);
+  for (let x = -600; x > -1600; x -= 10) if (G.physics.terrain(x, -400) < SEA + 2) return ground(x + 25, -400);
+  return ground(-900, -400);
 }
 
 export const PLACES: Place[] = [
@@ -90,7 +90,10 @@ export function placeFromText(t: string): Place | null {
   const n = normalize(t);
   // pays du grand monde (noms exacts)
   for (const p of PLACES) if (p.id.startsWith("country:") && new RegExp(`\\b${normalize(p.name)}\\b`).test(n)) return p;
-  if (/imperial|palais (de la |sur la )?montagne|montagne royale|grand palais|mon nouveau palais/.test(n)) return PLACES.find((p) => p.id === "imperial") ?? null;
+  if (/citadelle|palais (de la |sur la )?montagne|montagne royale|ancien palais imperial/.test(n)) return PLACES.find((p) => p.id === "citadel") ?? null;
+  if (/avenue imperiale/.test(n)) return PLACES.find((p) => p.id === "imperial-avenue") ?? null;
+  if (/tour imperiale|belvedere/.test(n)) return PLACES.find((p) => p.id === "imperial-tower") ?? null;
+  if (/imperial|grand palais|mon nouveau palais/.test(n)) return PLACES.find((p) => p.id === "imperial") ?? null;
   if (/\bmall\b|centre commercial|boutique|magasin|shopping/.test(n)) return PLACES.find((p) => p.id === "mall") ?? null;
   if (/aeroport/.test(n)) return PLACES.find((p) => p.id === (/princesse/.test(n) ? "airport-princesses" : "airport")) ?? null;
   if (/princesse/.test(n)) return PLACES.find((p) => p.id === "country:princesses") ?? null;
@@ -420,7 +423,7 @@ export async function runAction(action: string, target?: string | null): Promise
     }
     case "palace_stealth": {
       const on = String(target ?? "") !== "off";
-      G.imperial.setStealth(on);
+      G.grand.setStealth(on);
       return on ? "Le Palais Impérial devient invisible. Même vu du ciel, il a disparu." : "Le Palais Impérial réapparaît.";
     }
     case "tiktok":
@@ -631,9 +634,9 @@ export async function runAction(action: string, target?: string | null): Promise
       return G.garage.deliver(normalize(String(target ?? "")));
     }
     case "portal": {
-      const atImp = G.player.position.z > 3000;
+      const atImp = G.player.position.x < -1000;
       bus.emit("fade");
-      G.player.teleport(atImp ? new THREE.Vector3(46, G.physics.terrain(46, 367) + 0.3, 367) : new THREE.Vector3(-46, GARAGE.y + 0.3, GARAGE.z + 300 - 1293), atImp ? 0 : Math.PI);
+      G.player.teleport(atImp ? new THREE.Vector3(46, G.physics.terrain(46, 367) + 0.3, 367) : new THREE.Vector3(-1300, G.physics.terrain(-1300, 692) + 0.3, 692), atImp ? 0 : 0);
       return atImp ? "Portail royal : vous voici devant l'ancien palais." : "Portail royal : vous voici au Palais Impérial.";
     }
     case "train": {

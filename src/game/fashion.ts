@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { G, bus } from "../core";
 import { DEFAULT_LOOK, Humanoid, type Look, type Hair, type Top } from "./humanoid";
 import { findFree, imperialCands } from "./spots";
+import { DOMAIN_SLOTS } from "../world/imperialdomain";
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const HAIRS: [Hair, string][] = [
@@ -181,7 +182,7 @@ export class Fashion {
 
   // ============================================================== Podium royal
   private buildRunway() {
-    const p = findFree(imperialCands([160, -40], [-160, 60], [220, 80], [-220, -120], [160, 120]), 22, 30);
+    const p = findFree([DOMAIN_SLOTS.podium.clone(), ...imperialCands([-330, 180], [330, -250], [-420, -250])], 22, 30);
     this.runway.copy(p);
     const root = new THREE.Group();
     G.scene.add(root);

@@ -228,9 +228,9 @@ export class Underwater {
     port.position.set(1.62, 0.2, -2);
     port.rotation.y = Math.PI / 2;
     this.sub.add(subBody, tower2, port);
-    this.sub.position.set(-1000, SEA + 0.3, 545);
+    this.sub.position.set(-2000, SEA + 0.3, 455);
     G.scene.add(this.sub);
-    G.interact.add({ id: "submarine", pos: V3(-1000, 1.4, 528), radius: 6, enabled: () => G.mode === "foot", label: () => "🐠 Plonger vers Atlantis Royale (sous-marin)", action: () => this.dive() });
+    G.interact.add({ id: "submarine", pos: V3(-2000, 5.6, 466), radius: 6, enabled: () => G.mode === "foot", label: () => "🐠 Plonger vers Atlantis Royale (sous-marin)", action: () => this.dive() });
     G.world.markers.push({ id: "atlantis", name: "Atlantis Royale (sous-marin)", pos: V3(X, 0, Z), icon: "🐠", visible: () => true });
     G.palace.updaters.push((dt) => this.update(dt));
   }
@@ -262,8 +262,8 @@ export class Underwater {
 
   surface() {
     bus.emit("fade");
-    this.sub.position.copy(V3(-1000, SEA + 0.3, 545));
-    G.player.teleport(V3(-900, 1.3, 520), -Math.PI / 2);
+    this.sub.position.copy(V3(-2000, SEA + 0.3, 455));
+    G.player.teleport(V3(-2040, 5.0, 470), -Math.PI / 2);
   }
 
   private update(dt: number) {

@@ -80,7 +80,7 @@ export interface AirportDef {
 export const AIRPORTS: AirportDef[] = [
   { id: "royal", name: "Aéroport Royal International", short: "Aéroport Royal", x: 2050, z: -2750, h: 6, len: 2500, side: 1, big: true },
   { id: "princesses", name: "Aéroport de la Cité des Princesses", short: "Cité des Princesses", x: 6800, z: -13900, h: 8, len: 1600, side: -1, big: false },
-  { id: "imperial", name: "Aéroport privé impérial", short: "Palais Impérial", x: 0, z: 5600 + 1000, h: 600, len: 1000, side: -1, big: false, private: true }
+  { id: "imperial", name: "Aéroport privé impérial", short: "Montagne Royale", x: 0, z: 5600 + 1000, h: 600, len: 1000, side: -1, big: false, private: true }
 ];
 /** Col royal : route et train de l'ancien palais (nord) jusqu'à la porte du Palais Impérial (600 m). */
 export const PASS = { x: 0, z1: 300, z2: 5600 - 1390, top: 600 };

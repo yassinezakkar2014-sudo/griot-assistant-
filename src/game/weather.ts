@@ -2,7 +2,6 @@
 // et grands feux d'artifice au-dessus du Palais Impérial (ou devant le joueur).
 import * as THREE from "three";
 import { G, bus } from "../core";
-import { IMPERIAL } from "../world/imperial";
 
 export type WeatherKind = "clear" | "rain" | "snow" | "storm" | "aurora";
 const N = 5000;
@@ -145,8 +144,8 @@ export class Fireworks {
 
   /** Lance un spectacle de `n` fusées. */
   show(n = 30) {
-    const imp = new THREE.Vector3(IMPERIAL.x, IMPERIAL.y, IMPERIAL.z);
-    if (G.camera.position.distanceTo(imp) < 6000) this.center.copy(imp).add(new THREE.Vector3(0, 0, -200));
+    const imp = new THREE.Vector3(-1350, 4, 470);
+    if (G.camera.position.distanceTo(imp) < 3000) this.center.copy(imp).add(new THREE.Vector3(0, 60, 260));
     else {
       const f = new THREE.Vector3();
       G.camera.getWorldDirection(f);

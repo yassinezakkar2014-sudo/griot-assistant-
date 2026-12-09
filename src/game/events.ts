@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { G, bus } from "../core";
 import { findFree, imperialCands } from "./spots";
+import { DOMAIN_SLOTS } from "../world/imperialdomain";
 import { dotTex } from "./desert";
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -50,7 +51,7 @@ export class SpecialEvents {
     try {
       this.found = JSON.parse(localStorage.getItem("griot-event-quests") || "{}");
     } catch {}
-    this.center = findFree(imperialCands([0, 60], [90, 60], [-90, 60], [0, 120]), 25, 25);
+    this.center = findFree([DOMAIN_SLOTS.event.clone(), ...imperialCands([0, 160], [-200, 120], [200, 300])], 25, 25);
     this.panel = document.createElement("div");
     this.panel.className = "garage-panel";
     this.panel.hidden = true;

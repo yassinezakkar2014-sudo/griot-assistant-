@@ -16,14 +16,14 @@ export function findFree(cands: THREE.Vector3[], hx: number, hz: number, from = 
         lo = Math.min(lo, g);
         hi = Math.max(hi, g);
       }
-    if (ok && hi - lo < 4) return new THREE.Vector3(c.x, y0, c.z);
+    if (ok && hi - lo < 4 && lo > 0.5) return new THREE.Vector3(c.x, y0, c.z);
   }
   const c = cands[0];
   return new THREE.Vector3(c.x, G.physics.ground(c.x, c.y + from, c.z, from + 500).y, c.z);
 }
 
-/** candidats autour du Palais Impérial (plateau sommital) */
+/** candidats autour du Palais Impérial (domaine au bord de l'océan), relatifs au parvis */
 export function imperialCands(...offs: [number, number][]) {
-  const f = G.imperial.front;
+  const f = G.grand.front;
   return offs.map(([dx, dz]) => new THREE.Vector3(f.x + dx, f.y, f.z + dz));
 }

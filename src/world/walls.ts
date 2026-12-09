@@ -110,7 +110,9 @@ export function buildWalls(p: Palace) {
   const cityStone = new THREE.MeshStandardMaterial({ color: 0x23262f, metalness: 0.6, roughness: 0.4 });
   const ground = (x: number, z: number) => G.physics.terrain(x, z);
   const gy = Math.min(ground(cx1, 14), 0) - 25;
-  wallZ(root, cx1, cz1, cz2, gy, CH - gy, cityStone, [{ c: 14, w: 44, h: 46 - gy }], 8);
+  // 2 portes à l'ouest : la porte colossale (route) et la PORTE IMPÉRIALE (Avenue Impériale, depuis le Palais Impérial)
+  const AVZ = ZONES.avenue.z;
+  wallZ(root, cx1, cz1, cz2, gy, CH - gy, cityStone, [{ c: 14, w: 44, h: 46 - gy }, { c: AVZ, w: 42, h: 44 - gy }], 8);
   wallZ(root, cx2, cz1, cz2, gy, CH - gy, cityStone, [], 8);
   wallX(root, cz1, cx1, cx2, gy, CH - gy, cityStone, [], 8);
   wallX(root, cz2, cx1, cx2, gy, CH - gy, cityStone, [], 8);
@@ -119,6 +121,11 @@ export function buildWalls(p: Palace) {
   for (const [x1, x2, z] of [[cx1, cx2, cz1 - 4.15], [cx1, cx2, cz1 + 4.15], [cx1, cx2, cz2 - 4.15], [cx1, cx2, cz2 + 4.15]])
     for (const y of [12, 30]) glowLine(root, x1, y, z - 0.05, x2, y + 0.4, z + 0.05, mat.glowCyan, 0.1);
   for (const x of [cx1, cx2]) for (const z of [cz1, cz2]) tower(root, x, z, 18, CH + 30);
+  // pylônes de la Porte Impériale + arche dorée
+  for (const s of [-1, 1]) tower(root, cx1, AVZ + s * 29, 10, CH + 30);
+  span(root, cx1 - 7, 74, AVZ - 31, cx1 + 7, 82, AVZ + 31, mat.gold, { solid: false });
+  glowLine(root, cx1 - 7.1, 72.5, AVZ - 31, cx1 + 7.1, 73, AVZ + 31, mat.glowGold, 0.1);
+  G.world.markers.push({ id: "gate-imperial", name: "Porte Impériale (vers le Palais Impérial)", pos: new THREE.Vector3(cx1, 0, AVZ), icon: "♛", visible: () => true });
   // pylônes de la porte + arche + barrière d'énergie
   for (const s of [-1, 1]) tower(root, cx1, 14 + s * 30, 10, CH + 30);
   span(root, cx1 - 7, 76, 14 - 32, cx1 + 7, 83, 14 + 32, mat.gold, { solid: false });

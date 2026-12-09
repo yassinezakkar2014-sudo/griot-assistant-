@@ -43,7 +43,7 @@ export const JOBS: JobDef[] = [
     icon: "📦",
     pay: 40,
     desc: "Récupère un colis et livre-le à l'adresse indiquée (à pied, en voiture ou en super vitesse).",
-    spots: [["Royal Mall", 1250, -680], ["Tour du marché", 1650, 300], ["Gare de la Ville", 850, 110], ["Aéroport Royal", 2050, -2215], ["Marina royale", -900, 520], ["Jardins royaux", 0, -470], ["Nouvelle Métropole", 3200, -200], ["Zuria — marché", -2700, 300]]
+    spots: [["Royal Mall", 1250, -680], ["Tour du marché", 1650, 300], ["Gare de la Ville", 850, 110], ["Aéroport Royal", 2050, -2215], ["Marina royale", -1980, 470], ["Jardins royaux", 0, -470], ["Nouvelle Métropole", 3200, -200], ["Zuria — marché", -2700, 300]]
   },
   { id: "pilote", name: "Pilote de ligne", icon: "✈️", pay: 250, desc: "Chaque vol que tu termines en avion de ligne ou en jet privé est payé." },
   {
@@ -60,7 +60,7 @@ export const JOBS: JobDef[] = [
     icon: "🩺",
     pay: 60,
     desc: "Des habitants ont besoin d'aide : rejoins-les vite pour les soigner.",
-    spots: [["Habitant en ville", 1500, -200], ["Promeneur des jardins", 120, -520], ["Touriste du Mall", 1300, -820], ["Pêcheur de la marina", -980, 540], ["Voyageur de la gare", 800, 60], ["Joggeur de la route impériale", 20, 1200]]
+    spots: [["Habitant en ville", 1500, -200], ["Promeneur des jardins", 120, -520], ["Touriste du Mall", 1300, -820], ["Pêcheur de la marina", -2000, 470], ["Voyageur de la gare", 800, 60], ["Joggeur de la route impériale", 20, 1200]]
   },
   { id: "chef", name: "Chef cuisinier", icon: "👨‍🍳", pay: 45, desc: "Prépare les plats au bon moment (mini-jeu de cuisson) pour le banquet royal." }
 ];

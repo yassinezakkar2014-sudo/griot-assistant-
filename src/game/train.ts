@@ -1,5 +1,5 @@
 // LE TRAIN ROYAL — train à grande vitesse sur viaduc (jusqu'à 340 km/h) : Zuria ⇄ pont ⇄ palais ⇄
-// ville futuriste ⇄ Palais Impérial (col royal) ⇄ Aéroport Royal. Gares avec quai, verrière et ascenseur ; on monte
+// ville futuriste ⇄ Montagne Royale (col royal) ⇄ Aéroport Royal. Gares avec quai, verrière et ascenseur ; on monte
 // à bord depuis la gare (ou à la voix : « prends le train pour Zuria »), caméra de voyage, arrivée en gare.
 import * as THREE from "three";
 import { G, bus, clamp, normalize } from "../core";
@@ -35,7 +35,7 @@ const ROUTE: [number, number, string?][] = [
   [-62, 1750],
   [-62, 2700],
   [-62, 3500],
-  [-62, 3960, "Palais Impérial"],
+  [-62, 3960, "Montagne Royale"],
   [0, 4140],
   [62, 3960],
   [62, 3500],
