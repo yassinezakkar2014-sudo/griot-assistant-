@@ -14,6 +14,8 @@ import { Ship } from "./game/ship";
 import { ArmorSystem, VARIANTS } from "./game/armor";
 import { Missions } from "./game/missions";
 import { UI } from "./ui/ui";
+import { initHolo } from "./ui/holo";
+initHolo();
 import { mat } from "./world/materials";
 import { installLocalApi } from "./ai/localapi";
 import { Multiplayer } from "./net/multiplayer";

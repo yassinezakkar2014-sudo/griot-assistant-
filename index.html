@@ -33,8 +33,26 @@
 
   <!-- ÉCRAN DE CHARGEMENT / TITRE -->
   <div id="loader">
+    <!-- tableau de bord holographique (accueil) -->
+    <div id="holo" class="holo" aria-hidden="true">
+      <div class="hp hp-l1"><span class="hl">ACTIVITÉ VOCALE</span><canvas data-w="bars"></canvas></div>
+      <div class="hp hp-l2"><span class="hl">SYSTÈMES</span><canvas data-w="list"></canvas></div>
+      <div class="hp hp-r1"><span class="hl">NOYAUX</span><canvas data-w="rings"></canvas></div>
+      <div class="hp hp-r2"><span class="hl">FLUX ROYAL</span><canvas data-w="area"></canvas></div>
+      <div class="hp hp-r3"><span class="hl">RESSOURCES</span><canvas data-w="pie"></canvas></div>
+      <div class="hp hp-b"><span class="hl">SPECTRE DU ROYAUME</span><canvas data-w="spectrum"></canvas></div>
+    </div>
     <div class="loader-inner">
-      <div class="logo-ring"><div class="logo-core">G</div></div>
+      <div class="logo-ring">
+        <svg class="ai-chip" viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="56" class="c1" />
+          <circle cx="60" cy="60" r="47" class="c2" />
+          <g class="pins"></g>
+          <rect x="36" y="36" width="48" height="48" rx="6" class="chip" />
+          <rect x="41" y="41" width="38" height="38" rx="3" class="chip2" />
+          <text x="60" y="68" text-anchor="middle" class="ai">G</text>
+        </svg>
+      </div>
       <h1 class="title">GRIOT</h1>
       <p class="slogan">THINK. SPEAK. RULE.</p>
       <div class="load-bar"><i id="loadFill"></i></div>
