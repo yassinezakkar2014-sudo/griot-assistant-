@@ -1,6 +1,6 @@
 // LE PALAIS IMPÉRIAL — au bord de l'océan, dans son domaine fortifié relié au centre-ville par l'Avenue Impériale.
 // Bâtiment principal : 220 m × 140 m, 12 étages de 9 m + toit-terrasse, ailes, tours d'angle et la Tour Impériale
-// (ascenseur panoramique jusqu'au belvédère à plus de 550 m). Atrium central sous un dôme de verre, 4 ascenseurs vitrés.
+// (ascenseur panoramique jusqu'au belvédère à plus de 550 m). Façades classiques en pierre, dômes vert-de-gris. Atrium central sous une coupole peinte, 4 ascenseurs vitrés.
 // RDC Grand Hall · 1 Trône & Conseil · 2 Salle de bal · 3 Bibliothèque & Galerie · 4 Banquet & Cuisines
 // · 5 Piscine & Spa · 6 Suites royales · 7 Fêtes & Cinéma · 8 Jardin d'hiver · 9 Restaurant panoramique
 // · 10 Salle de jeux · 11 Observatoire & Trésor · Toit : terrasse et Tour Impériale.
@@ -349,12 +349,17 @@ export class GrandPalace {
       }
     // dôme de verre et d'or au-dessus de l'atrium
     const top = N * FH;
-    const dome = new THREE.Mesh(
-      new THREE.SphereGeometry(A * 1.45, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2),
-      new THREE.MeshPhysicalMaterial({ color: 0xcfe8ff, roughness: 0.05, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })
-    );
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(A * 1.45, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), copperMat());
     dome.position.set(GRAND.x, GRAND.y + top, GRAND.z);
     this.common.add(dome);
+    // coupole peinte (ciel) vue de l'intérieur de l'atrium
+    const fresco = new THREE.Mesh(
+      new THREE.SphereGeometry(A * 1.43, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0xa8c8ec, emissive: 0x405a80, emissiveIntensity: 0.5, roughness: 0.8, side: THREE.BackSide })
+    );
+    fresco.position.copy(dome.position);
+    this.common.add(fresco);
+    this.cyl(-1, 3.5, 7, new THREE.MeshStandardMaterial({ color: 0xf2ead8, roughness: 0.55 }), 0, top + A * 1.45 - 0.5, 0, false, 24);
     for (let i = 0; i < 16; i++) {
       const rib = new THREE.Mesh(new THREE.TorusGeometry(A * 1.45, 0.18, 6, 48, Math.PI), gold);
       rib.position.copy(dome.position);
@@ -362,7 +367,7 @@ export class GrandPalace {
       this.common.add(rib);
     }
     const crown = new THREE.Mesh(new THREE.SphereGeometry(2.2, 20, 14), mat.glowGold);
-    crown.position.set(GRAND.x, GRAND.y + top + A * 1.45, GRAND.z);
+    crown.position.set(GRAND.x, GRAND.y + top + A * 1.45 + 8, GRAND.z);
     this.common.add(crown);
     // lustres de cristal (un par aile et par étage)
     const crystal = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff0c8, emissiveIntensity: 1.6, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.92 });
@@ -958,82 +963,141 @@ export class GrandPalace {
     const gold = mat.gold;
     const marble = (mat.marble as THREE.MeshStandardMaterial).clone();
     marble.color.setHex(0xfbf6ea);
-    const winTex = windowTex();
-    winTex.repeat.set(12, 6);
-    const wingWin = new THREE.MeshStandardMaterial({ map: winTex, color: 0xffffff, roughness: 0.3, metalness: 0.2, emissive: 0xffc070, emissiveMap: winTex, emissiveIntensity: 0 });
-    this.nightMats.push({ m: wingWin, day: 0, night: 1.1 });
+    const copper = copperMat();
+    const ct = classicTex();
+    const facM = new THREE.MeshStandardMaterial({ map: ct.map, emissive: 0xffffff, emissiveMap: ct.emi, emissiveIntensity: 0, roughness: 0.6 });
+    this.nightMats.push({ m: facM, day: 0, night: 1.0 });
     const top = N * FH;
-    // corniches dorées à chaque étage tout autour du bâtiment
+    const plane = (w: number, h: number, u0: number, v0: number, x: number, y: number, z: number, ry: number) => {
+      const m = new THREE.Mesh(facadeGeo(w, h, u0, v0), facM);
+      m.position.set(GRAND.x + x, GRAND.y + y, GRAND.z + z);
+      m.rotation.y = ry;
+      this.common.add(m);
+    };
+    /** habille les 4 faces d'un volume avec la façade classique */
+    const clad = (x1: number, x2: number, z1: number, z2: number, y0: number, y1: number, o = 0.06) => {
+      const w = x2 - x1,
+        d = z2 - z1,
+        h = y1 - y0,
+        ym = (y0 + y1) / 2;
+      plane(w, h, 0, y0, (x1 + x2) / 2, ym, z2 + o, 0);
+      plane(w, h, 0, y0, (x1 + x2) / 2, ym, z1 - o, Math.PI);
+      plane(d, h, 0, y0, x2 + o, ym, (z1 + z2) / 2, Math.PI / 2);
+      plane(d, h, 0, y0, x1 - o, ym, (z1 + z2) / 2, -Math.PI / 2);
+    };
+    /** toit à la Mansart en cuivre vert-de-gris */
+    const mansard = (cx: number, cz: number, hw: number, hd: number, y: number, h: number) => {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(Math.SQRT2 * 0.72, Math.SQRT2, 1, 4).rotateY(Math.PI / 4), copper);
+      m.scale.set(hw, h, hd);
+      m.position.set(GRAND.x + cx, GRAND.y + y + h / 2, GRAND.z + cz);
+      this.common.add(m);
+    };
+    /** dôme vert-de-gris sur tambour, lanterne et flèche dorée */
+    const dome = (x: number, z: number, y: number, r: number) => {
+      this.cyl(c, r, r * 0.45, stone, x, y, z, false, 40);
+      this.cyl(c, r + 0.4, 0.5, gold, x, y + r * 0.45, z, false, 40);
+      const d = new THREE.Mesh(new THREE.SphereGeometry(r, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), copper);
+      d.scale.y = 1.35;
+      d.position.set(GRAND.x + x, GRAND.y + y + r * 0.45, GRAND.z + z);
+      this.common.add(d);
+      for (let i = 0; i < 8; i++) {
+        const rib = new THREE.Mesh(new THREE.TorusGeometry(r + 0.05, 0.12, 5, 24, Math.PI / 2), gold);
+        rib.scale.y = 1.35;
+        rib.position.copy(d.position);
+        rib.rotation.y = (i / 8) * Math.PI * 2;
+        this.common.add(rib);
+      }
+      const yt = y + r * 0.45 + r * 1.35;
+      this.cyl(c, r * 0.18, r * 0.35, stone, x, yt - 0.3, z, false, 16);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(r * 0.2, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), copper);
+      cap.position.set(GRAND.x + x, GRAND.y + yt - 0.3 + r * 0.35, GRAND.z + z);
+      this.common.add(cap);
+      this.cyl(c, r * 0.05, r * 0.6, gold, x, yt + r * 0.5, z, false, 10, 0.02);
+      const bea = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.4, r * 0.07), 12, 8), mat.glowGold);
+      bea.position.set(GRAND.x + x, GRAND.y + yt + r * 1.1, GRAND.z + z);
+      this.common.add(bea);
+    };
+    // façades classiques en pierre (fenêtres à fronton, pilastres) — porte d'entrée au RDC côté +z
+    const F0 = HZ + 0.56;
+    plane(2 * HX, top - FH, 0, FH, 0, FH + (top - FH) / 2, F0, 0);
+    for (const [x1, x2] of [[-HX, -4.6], [4.6, HX]]) plane(x2 - x1, FH, x1 + HX, 0, (x1 + x2) / 2, FH / 2, F0, 0);
+    plane(2 * HX, top, 0, 0, 0, top / 2, -F0, Math.PI);
+    for (const sx of [-1, 1]) plane(2 * HZ, top, 0, 0, sx * (HX + 0.56), top / 2, 0, (sx * Math.PI) / 2);
+    // corniches à chaque étage tout autour du bâtiment (dorée au sommet)
     for (let k = 1; k <= N; k++) {
       const y = k * FH;
-      this.box(c, -HX - 0.8, y - 0.7, HZ + 0.4, HX + 0.8, y - 0.2, HZ + 0.9, k === N ? gold : stone2, false);
-      this.box(c, -HX - 0.8, y - 0.7, -HZ - 0.9, HX + 0.8, y - 0.2, -HZ - 0.4, k === N ? gold : stone2, false);
-      this.box(c, HX + 0.4, y - 0.7, -HZ - 0.8, HX + 0.9, y - 0.2, HZ + 0.8, k === N ? gold : stone2, false);
-      this.box(c, -HX - 0.9, y - 0.7, -HZ - 0.8, -HX - 0.4, y - 0.2, HZ + 0.8, k === N ? gold : stone2, false);
+      const m = k === N ? gold : stone2;
+      this.box(c, -HX - 0.8, y - 0.7, HZ + 0.4, HX + 0.8, y - 0.2, HZ + 0.9, m, false);
+      this.box(c, -HX - 0.8, y - 0.7, -HZ - 0.9, HX + 0.8, y - 0.2, -HZ - 0.4, m, false);
+      this.box(c, HX + 0.4, y - 0.7, -HZ - 0.8, HX + 0.9, y - 0.2, HZ + 0.8, m, false);
+      this.box(c, -HX - 0.9, y - 0.7, -HZ - 0.8, -HX - 0.4, y - 0.2, HZ + 0.8, m, false);
     }
-    // parvis surélevé + grand portique à 10 colonnes devant la porte (façade nord, +z)
+    // soubassement en bossage
+    this.box(c, -HX - 0.7, 0, HZ + 0.3, -4.8, 1.4, HZ + 0.8, stone2, false);
+    this.box(c, 4.8, 0, HZ + 0.3, HX + 0.7, 1.4, HZ + 0.8, stone2, false);
+    // parvis surélevé + grand portique à 10 colonnes corinthiennes devant la porte (façade +z)
     this.box(c, -36, -0.45, HZ + 0.5, 36, 0, HZ + 20, marble);
     this.box(c, -36, -0.45, HZ + 20, 36, -0.22, HZ + 21.2, marble);
     const cols: THREE.Matrix4[] = [];
+    const caps: THREE.Matrix4[] = [];
     for (let i = 0; i < 10; i++) {
       const x = -31.5 + i * 7;
       if (Math.abs(x) < 4) continue;
       cols.push(this.M(x, 13, HZ + 15, 0, 1, 26, 1));
+      caps.push(this.M(x, 25.4, HZ + 15, 0, 3.2, 1.2, 3.2));
+      caps.push(this.M(x, 0.4, HZ + 15, 0, 3.2, 0.8, 3.2));
       G.physics.addBox({ x: GRAND.x + x - 1.3, y: GRAND.y, z: GRAND.z + HZ + 13.7 }, { x: GRAND.x + x + 1.3, y: GRAND.y + 26, z: GRAND.z + HZ + 16.3 }, "grand");
     }
     this.inst(c, new THREE.CylinderGeometry(1.15, 1.35, 1, 24), marble, cols);
+    this.inst(c, new THREE.BoxGeometry(1, 1, 1), gold, caps);
     this.box(c, -36, 26, HZ + 0.5, 36, 29, HZ + 18, stone, false);
     this.box(c, -36.5, 29, HZ + 0.5, 36.5, 30, HZ + 18.5, gold, false);
-    // fronton triangulaire
+    // fronton triangulaire et ses armoiries dorées
     const ped = new THREE.Shape();
     ped.moveTo(-36, 0);
     ped.lineTo(36, 0);
     ped.lineTo(0, 13);
     ped.lineTo(-36, 0);
-    const pg = new THREE.ExtrudeGeometry(ped, { depth: 17, bevelEnabled: false });
-    const pm = new THREE.Mesh(pg, stone);
+    const pm = new THREE.Mesh(new THREE.ExtrudeGeometry(ped, { depth: 17, bevelEnabled: false }), stone);
     pm.position.set(GRAND.x, GRAND.y + 30, GRAND.z + HZ + 0.5);
     this.common.add(pm);
-    const crown = new THREE.Mesh(new THREE.TorusKnotGeometry(2.2, 0.5, 64, 8), gold);
-    crown.position.set(GRAND.x, GRAND.y + 36, GRAND.z + HZ + 18);
-    this.common.add(crown);
+    const arms = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, 0.6, 32).rotateX(Math.PI / 2), gold);
+    arms.position.set(GRAND.x, GRAND.y + 34.5, GRAND.z + HZ + 17.6);
+    this.common.add(arms);
+    const crownM = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 1.9, 1.8, 10, 1, true), gold);
+    crownM.position.set(GRAND.x, GRAND.y + 39, GRAND.z + HZ + 17.4);
+    this.common.add(crownM);
+    for (const sx of [-1, 0, 1]) this.F(c, "statue", sx * 34, HZ + 17, 0, 1.6).position.y = GRAND.y + (sx === 0 ? 43 : 30);
     const sign = signMesh("♛  PALAIS IMPÉRIAL  ♛", 46);
     sign.position.set(GRAND.x, GRAND.y + 22.5, GRAND.z + HZ + 18.1);
     this.common.add(sign);
-    // tours d'angle (190 m) avec bulbes dorés
+    // pavillons d'angle (plus hauts que le corps central), toits à la Mansart et dômes vert-de-gris
+    const PH = top + 18;
     for (const sx of [-1, 1])
       for (const sz of [-1, 1]) {
-        const x = sx * (HX + 4),
-          z = sz * (HZ + 4);
-        this.cyl(c, 9, top + 60, stone, x, 0, z, true, 32);
-        for (let y = 20; y < top + 60; y += 20) this.cyl(c, 9.6, 1, gold, x, y, z, false, 32);
-        this.cyl(c, 10.5, 2, gold, x, top + 60, z, false, 32);
-        const bulb = new THREE.Mesh(new THREE.SphereGeometry(9, 32, 20), gold);
-        bulb.scale.set(1, 1.3, 1);
-        bulb.position.set(GRAND.x + x, GRAND.y + top + 72, GRAND.z + z);
-        this.common.add(bulb);
-        this.cyl(c, 0.6, 26, gold, x, top + 82, z, false, 12, 0.1);
-        const bea = new THREE.Mesh(new THREE.SphereGeometry(1.2, 14, 10), mat.glowGold);
-        bea.position.set(GRAND.x + x, GRAND.y + top + 109, GRAND.z + z);
-        this.common.add(bea);
+        const x1 = sx > 0 ? HX + 0.5 : -HX - 16,
+          x2 = sx > 0 ? HX + 16 : -HX - 0.5,
+          z1 = sz > 0 ? HZ - 14 : -HZ - 16,
+          z2 = sz > 0 ? HZ + 16 : -HZ + 14;
+        const cx = (x1 + x2) / 2,
+          cz = (z1 + z2) / 2;
+        this.box(c, x1, 0, z1, x2, PH, z2, stone);
+        clad(x1, x2, z1, z2, 0, PH);
+        for (let y = FH; y < PH; y += FH) this.box(c, x1 - 0.5, y - 0.7, z1 - 0.5, x2 + 0.5, y - 0.2, z2 + 0.5, stone2, false);
+        this.box(c, x1 - 0.9, PH, z1 - 0.9, x2 + 0.9, PH + 1.2, z2 + 0.9, gold, false);
+        mansard(cx, cz, (x2 - x1) / 2, (z2 - z1) / 2, PH + 1.2, 6);
+        dome(cx, cz, PH + 6.5, 6.5);
       }
-    // deux grandes ailes (est et ouest) : 6 étages de façade, colonnades et dômes
+    // deux grandes ailes classiques (est et ouest) : 6 niveaux, colonnades, toits à la Mansart et dômes
     const WH = 54;
     for (const sx of [-1, 1]) {
       const x1 = sx * (HX + 14),
         x2 = sx * (HX + 130);
       this.box(c, x1, 0, -52, x2, WH, 52, stone);
-      for (const sz of [-1, 1]) {
-        const w = new THREE.Mesh(new THREE.PlaneGeometry(116, WH - 6), wingWin);
-        w.position.set(GRAND.x + (x1 + x2) / 2, GRAND.y + 3 + (WH - 6) / 2, GRAND.z + sz * 52.1);
-        if (sz < 0) w.rotation.y = Math.PI;
-        this.common.add(w);
-      }
-      const ew = new THREE.Mesh(new THREE.PlaneGeometry(104, WH - 6), wingWin);
-      ew.rotation.y = sx * Math.PI / 2;
-      ew.position.set(GRAND.x + x2 + sx * 0.1, GRAND.y + 3 + (WH - 6) / 2, GRAND.z);
-      this.common.add(ew);
-      // colonnade géante de l'aile, côté nord
+      for (const sz of [-1, 1]) plane(116, WH, 0, 0, (x1 + x2) / 2, WH / 2, sz * 52.06, sz < 0 ? Math.PI : 0);
+      plane(104, WH, 0, 0, x2 + sx * 0.06, WH / 2, 0, (sx * Math.PI) / 2);
+      for (let y = FH; y < WH; y += FH) this.box(c, Math.min(x1, x2), y - 0.7, -52.5, Math.max(x1, x2) + 0.5, y - 0.2, 52.5, stone2, false);
+      // colonnade géante de l'aile, côté +z
       const wc: THREE.Matrix4[] = [];
       for (let i = 0; i < 12; i++) {
         const x = sx * (HX + 20 + i * 10);
@@ -1044,15 +1108,8 @@ export class GrandPalace {
       this.box(c, x1, 30, 52, x2, 33, 61, stone2, false);
       this.box(c, x1, 33, 52, x2, 34, 61.5, gold, false);
       this.box(c, x1 - sx * 0.5, WH, -53, x2 + sx * 0.5, WH + 1.5, 53, gold, false);
-      // balustrade et dômes sur le toit de l'aile
-      for (const dx of [40, 95]) {
-        const x = sx * (HX + 14 + dx);
-        this.cyl(c, 15, 10, stone, x, WH + 1.5, 0, false, 40);
-        const d = new THREE.Mesh(new THREE.SphereGeometry(15, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), gold);
-        d.position.set(GRAND.x + x, GRAND.y + WH + 11.5, GRAND.z);
-        this.common.add(d);
-        this.cyl(c, 0.5, 12, gold, x, WH + 26, 0, false, 10, 0.1);
-      }
+      mansard((x1 + x2) / 2, 0, 58, 52, WH + 1.5, 7);
+      for (const dx of [40, 95]) dome(sx * (HX + 14 + dx), 0, WH + 8, 12);
       // jonction aile / bâtiment
       this.box(c, sx * HX, 0, -40, sx * (HX + 14), WH - 8, 40, stone2);
     }
@@ -1079,6 +1136,8 @@ export class GrandPalace {
       this.box(c, x1, top, z1, x2, top + 1.3, z2, stone);
       this.box(c, x1 - 0.1, top + 1.3, z1 - 0.1, x2 + 0.1, top + 1.45, z2 + 0.1, gold, false);
     }
+    // statues et vases sur la balustrade, comme sur les grands palais classiques
+    for (let x = -HX + 8; x <= HX - 8; x += 16) for (const sz of [-1, 1]) this.F(-1, "statue", x, sz * (HZ - 0.5), sz > 0 ? 0 : Math.PI, 1.3).position.y = GRAND.y + top + 1.45;
     // jardins suspendus, palmiers, transats et fontaines
     const hedge = mat.hedge;
     for (const [x, z] of [[-40, -45], [40, -45], [-40, 45], [40, 45], [80, -45], [80, 45]]) {
@@ -1664,34 +1723,6 @@ function aquariumTex() {
 }
 
 /** texture de façade : rangées de fenêtres cintrées entre pilastres */
-function windowTex() {
-  const c = document.createElement("canvas");
-  c.width = c.height = 128;
-  const x = c.getContext("2d")!;
-  x.fillStyle = "#efe4cc";
-  x.fillRect(0, 0, 128, 128);
-  x.fillStyle = "#e0d0ae";
-  x.fillRect(0, 0, 12, 128);
-  x.fillRect(116, 0, 12, 128);
-  x.fillStyle = "#2a3a52";
-  x.beginPath();
-  x.moveTo(34, 112);
-  x.lineTo(34, 44);
-  x.arc(64, 44, 30, Math.PI, 0);
-  x.lineTo(94, 112);
-  x.closePath();
-  x.fill();
-  x.strokeStyle = "#c8a050";
-  x.lineWidth = 4;
-  x.stroke();
-  x.fillStyle = "#d8c8a4";
-  x.fillRect(28, 112, 72, 8);
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
 /** enseigne dorée sur fond bleu nuit */
 function signMesh(text: string, w: number) {
   const c = document.createElement("canvas");
@@ -1711,4 +1742,94 @@ function signMesh(text: string, w: number) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return new THREE.Mesh(new THREE.PlaneGeometry(w, (w * 160) / 1024), new THREE.MeshBasicMaterial({ map: t }));
+}
+
+let copperCache: THREE.MeshStandardMaterial | null = null;
+/** cuivre vert-de-gris des toits et des dômes */
+export function copperMat() {
+  return (copperCache ??= new THREE.MeshStandardMaterial({ color: 0x5f9f86, roughness: 0.5, metalness: 0.3 }));
+}
+
+/** travée de façade classique (10 m × 9 m) : pierre claire, pilastres, fenêtre à fronton, balustrade ; + carte d'émission (fenêtres allumées la nuit) */
+let classicCache: { map: THREE.CanvasTexture; emi: THREE.CanvasTexture } | null = null;
+export function classicTex() {
+  if (classicCache) return classicCache;
+  const mk = (night: boolean) => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 256;
+    const x = c.getContext("2d")!;
+    x.fillStyle = night ? "#000" : "#ece2cb";
+    x.fillRect(0, 0, 256, 256);
+    if (!night) {
+      // assises de pierre
+      x.strokeStyle = "rgba(150,130,95,0.25)";
+      x.lineWidth = 1;
+      for (let y = 22; y < 256; y += 22) {
+        x.beginPath();
+        x.moveTo(0, y);
+        x.lineTo(256, y);
+        x.stroke();
+      }
+      // pilastres
+      for (const px of [0, 232]) {
+        x.fillStyle = "#f7f1e3";
+        x.fillRect(px, 0, 24, 256);
+        x.fillStyle = "rgba(120,100,70,0.35)";
+        x.fillRect(px === 0 ? 22 : 232, 0, 2, 256);
+      }
+      x.fillStyle = "#c9a85a";
+      x.fillRect(0, 0, 256, 6);
+      x.fillStyle = "#d9c9a4";
+      x.fillRect(0, 6, 256, 10);
+      // fronton de fenêtre
+      x.fillStyle = "#f7f1e3";
+      x.beginPath();
+      x.moveTo(72, 58);
+      x.lineTo(128, 30);
+      x.lineTo(184, 58);
+      x.closePath();
+      x.fill();
+      x.fillStyle = "rgba(110,90,60,0.4)";
+      x.fillRect(72, 58, 112, 4);
+      // encadrement
+      x.fillStyle = "#fbf7ee";
+      x.fillRect(80, 64, 96, 148);
+    }
+    // vitre
+    x.fillStyle = night ? "#ffd28a" : "#3a4c66";
+    x.fillRect(88, 72, 80, 132);
+    if (!night) {
+      const g = x.createLinearGradient(88, 72, 168, 204);
+      g.addColorStop(0, "rgba(190,215,240,0.45)");
+      g.addColorStop(0.5, "rgba(190,215,240,0)");
+      x.fillStyle = g;
+      x.fillRect(88, 72, 80, 132);
+    }
+    // petits-bois
+    x.fillStyle = night ? "#000" : "#fbf7ee";
+    x.fillRect(126, 72, 4, 132);
+    for (const y of [104, 138, 172]) x.fillRect(88, y, 80, 3);
+    if (!night) {
+      // balustrade sous la fenêtre
+      x.fillStyle = "#f3ecdc";
+      x.fillRect(70, 212, 116, 8);
+      x.fillRect(70, 244, 116, 6);
+      for (let b = 76; b < 184; b += 12) x.fillRect(b, 220, 6, 24);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  };
+  classicCache = { map: mk(false), emi: mk(true) };
+  return classicCache;
+}
+
+/** plan de façade de w × h mètres, UV en travées (10 m × 9 m), décalées de (u0, v0) mètres pour aligner les travées */
+export function facadeGeo(w: number, h: number, u0 = 0, v0 = 0) {
+  const g = new THREE.PlaneGeometry(w, h);
+  const uv = g.attributes.uv as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (u0 + uv.getX(i) * w) / 10, (v0 + uv.getY(i) * h) / 9);
+  return g;
 }
