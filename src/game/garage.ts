@@ -200,11 +200,11 @@ function signTexture(text: string) {
   return t;
 }
 
-/** PORTAILS ROYAUX : l'ancien palais (portail nord) ⇄ le Palais Impérial (entrée de l'avenue), en un instant. */
+/** PORTAILS ROYAUX : l'ancien palais (portail nord) ⇄ le Palais Impérial (cour d'honneur, au bord de l'océan), en un instant. */
 export function buildPortals() {
   const ends = [
     { id: "old", name: "l'ancien palais", pos: new THREE.Vector3(46, 0, 360) },
-    { id: "imp", name: "le Palais Impérial", pos: new THREE.Vector3(GARAGE.x - 600 - 46, 0, GARAGE.z + 300 - 1300) }
+    { id: "imp", name: "le Palais Impérial", pos: new THREE.Vector3(-1300, 0, 700) }
   ];
   const ringM = new THREE.MeshStandardMaterial({ color: 0x1a1406, emissive: 0xffc861, emissiveIntensity: 1.6, metalness: 0.9, roughness: 0.2 });
   const veilM = new THREE.MeshBasicMaterial({ color: 0x6fd8ff, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false });

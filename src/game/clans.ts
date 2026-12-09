@@ -34,7 +34,7 @@ const COLORS = ["#d8b25a", "#c0392b", "#1f5fd0", "#1f8a4a", "#8a3ab8", "#e8661a"
 const TERRITORIES: { id: string; name: string; x: number; z: number }[] = [
   { id: "jardins", name: "Jardins royaux", x: 60, z: -560 },
   { id: "ville", name: "Place de la ville", x: 1500, z: -120 },
-  { id: "marina", name: "Marina royale", x: -880, z: 560 },
+  { id: "marina", name: "Marina royale", x: -1980, z: 470 },
   { id: "col", name: "Col royal", x: 40, z: 2200 },
   { id: "aeroport", name: "Aéroport Royal", x: 2100, z: -2180 },
   { id: "arene", name: "Arène royale", x: -1600, z: -1000 }

@@ -18,7 +18,7 @@ export interface Dest {
 export const GARAGE = { x: IMPERIAL.x + 600, z: IMPERIAL.z - 300, y: IMPERIAL.y };
 
 export const DESTS: Dest[] = [
-  { id: "imperial", name: "♛ Palais Impérial (garage)", x: GARAGE.x - 70, z: GARAGE.z },
+  { id: "imperial", name: "🏰 Citadelle royale (garage)", x: GARAGE.x - 70, z: GARAGE.z },
   { id: "palais", name: "🏰 Ancien palais royal", x: 0, z: -340 },
   { id: "ville", name: "🌆 Ville futuriste", x: 2920, z: 0 },
   { id: "aeroport", name: "✈ Aéroport Royal", x: 1850, z: -2108 },

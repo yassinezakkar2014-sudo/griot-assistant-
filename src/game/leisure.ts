@@ -5,7 +5,6 @@ import { G, bus, clamp, damp } from "../core";
 import { mat } from "../world/materials";
 import { routePaths } from "../world/expansion";
 import { ZONES, SEA } from "../world/terrain";
-import { IMPERIAL } from "../world/imperial";
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const groundY = (x: number, z: number, from = 3000) => G.physics.ground(x, from, z, 4000).y;
@@ -118,14 +117,14 @@ const JEWELS: { id: string; zone: string; x: number; z: number; y?: number }[] =
   { id: "ville", zone: "la ville futuriste", x: 1480, z: 120 },
   { id: "jungle", zone: "la jungle tropicale", x: 320, z: -1820 },
   { id: "zuria", zone: "le pays de Zuria", x: -2880, z: 460 },
-  { id: "imperial", zone: "les jardins du Palais Impérial", x: -420, z: 5150 },
+  { id: "imperial", zone: "les jardins du Palais Impérial", x: -1250, z: 300 },
   { id: "ile", zone: "l'Île des Attractions", x: -1500, z: 1520 },
   { id: "base", zone: "la base secrète", x: 690, z: 1830 },
   { id: "vallee", zone: "la vallée nocturne", x: -620, z: -1260 },
   { id: "aeroport", zone: "l'Aéroport Royal", x: 2300, z: -2250 },
   { id: "metropole", zone: "la Nouvelle Métropole", x: 3480, z: 640 },
   { id: "col", zone: "la route impériale du col royal", x: 0, z: 2600 },
-  { id: "marina", zone: "la marina royale", x: -860, z: 520 }
+  { id: "marina", zone: "la marina royale (jetée du Palais Impérial)", x: -1950, z: 470 }
 ];
 
 export class Treasure {
@@ -575,11 +574,11 @@ export class Races {
 // ====================================================================== VISITE GUIDÉE PAR GRIOT
 const TOUR: { place: string; text: string }[] = [
   { place: "palace", text: "Bienvenue au Palais royal, le cœur du royaume : sept étages, la salle du trône, le centre de commandement et le hangar du Royal Talon." },
-  { place: "gardens", text: "Voici les jardins royaux, avec leurs fontaines et leurs allées. Au nord, la route impériale monte vers la Montagne Royale." },
+  { place: "gardens", text: "Voici les jardins royaux, avec leurs fontaines et leurs allées. À l'ouest, l'Avenue Impériale file vers le Palais Impérial au bord de l'océan." },
   { place: "city", text: "La ville futuriste : des tours de verre, la Nouvelle Métropole à l'est, et l'autoroute royale qui relie tout le royaume." },
   { place: "mall", text: "Le Royal Mall : douze boutiques, dont Royal Phone, où l'on achète son téléphone pour appeler ses amis en vidéo." },
   { place: "airport", text: "L'Aéroport Royal : des avions de ligne très détaillés, et des vols vers la Cité des Princesses ou le Palais Impérial." },
-  { place: "imperial", text: "Le Palais Impérial, au sommet de la Montagne Royale : plus grand que la ville entière, avec son aéroport privé, son jet IMPERIAL ONE et son garage automatique." },
+  { place: "imperial", text: "Le Palais Impérial, au bord de l'océan : 12 étages, des ailes immenses, des remparts avec 4 portes, et la Tour Impériale qui monte à plus de 550 mètres. L'Avenue Impériale le relie tout droit au centre-ville." },
   { place: "park", text: "L'Île des Attractions : la grande roue, les montagnes russes et le carrousel. Venez-y en yacht depuis la marina royale !" },
   { place: "zuria", text: "Et voici Zuria, le pays voisin, relié par le grand pont royal. La visite est terminée, Majesté. Dites « feu d'artifice » pour fêter ça !" }
 ];
@@ -627,7 +626,7 @@ export class Tour {
 
 export const LEISURE_PLACES = {
   park: () => V3(ZONES.park.x + 150, 3.3, ZONES.park.z + 40),
-  marina: () => V3(-900, 1.3, 520),
-  imperial: () => V3(IMPERIAL.x, IMPERIAL.y, IMPERIAL.z)
+  marina: () => V3(-2040, 5.0, 470),
+  imperial: () => V3(-1350, 4.3, 700)
 };
 void damp;

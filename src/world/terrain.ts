@@ -67,7 +67,11 @@ export const ZONES = {
   /** Île des Attractions (parc royal), au nord-ouest dans l'océan */
   park: { x: -1550, z: 1400, r: 330 },
   /** Île de l'Arène (PvP entre amis) */
-  arena: { x: -1700, z: -1000, r: 240 }
+  arena: { x: -1700, z: -1000, r: 240 },
+  /** Domaine du Palais Impérial : terrasse plate au bord de l'océan (ouest), remparts tout autour */
+  imperial: { x1: -1860, x2: -820, z1: 40, z2: 1000, h: 4 },
+  /** Avenue Impériale : du portail est du domaine jusqu'au centre-ville */
+  avenue: { z: 640, x1: -820, x2: 980, w: 22 }
 };
 
 /** Hauteur analytique (utilisée pour générer la grille). */
@@ -117,6 +121,18 @@ export function rawHeight(x: number, z: number) {
   // plateau du palais
   const dp = Math.hypot(x, z);
   h = mix(h, -0.12, 1 - smooth(ZONES.palace.r, ZONES.palace.r + 260, dp));
+  // Domaine du Palais Impérial : terrasse parfaitement plate gagnée sur l'océan
+  const im = ZONES.imperial;
+  const imw = Math.min(smooth(im.x1 - 110, im.x1, x), 1 - smooth(im.x2, im.x2 + 140, x), smooth(im.z1 - 110, im.z1, z), 1 - smooth(im.z2, im.z2 + 110, z));
+  if (imw > 0) h = mix(h, im.h, imw);
+  // Avenue Impériale : chaussée en pente douce du domaine (4 m) jusqu'à la ville (1,2 m)
+  const av = ZONES.avenue;
+  if (x > av.x1 - 60 && x < av.x2 + 60 && Math.abs(z - av.z) < 90) {
+    const u = Math.min(1, Math.max(0, (x - av.x1) / (av.x2 - av.x1)));
+    const target = mix(im.h, 1.2, u);
+    const aw = (1 - smooth(av.w + 8, av.w + 60, Math.abs(z - av.z))) * Math.min(smooth(av.x1 - 60, av.x1, x), 1 - smooth(av.x2, av.x2 + 60, x));
+    h = mix(h, target, aw);
+  }
   // GRAND MONDE : au-delà du royaume, l'océan et les continents des autres pays
   const dd = Math.max(Math.abs(x), Math.abs(z));
   if (dd > 3300) h = mix(h, worldHeight(x, z), smooth(3300, 4700, dd));

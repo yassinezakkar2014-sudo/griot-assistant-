@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { G, bus, damp } from "../core";
 import { findFree, imperialCands } from "./spots";
+import { DOMAIN_SLOTS } from "../world/imperialdomain";
 import { dotTex } from "./desert";
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -264,7 +265,7 @@ export class Dragons {
       if (s && KINDS.includes(s.kind)) (this.kind = s.kind), (this.xp = +s.xp || 0);
     } catch {}
     // Nid des dragons : sur le plateau impérial, à l'ouest de l'entrée
-    this.nest.copy(findFree(imperialCands([-140, -60], [-200, 60], [-120, 140], [200, -120], [-260, -40]), 18, 18));
+    this.nest.copy(findFree([DOMAIN_SLOTS.nest.clone(), ...imperialCands([-330, 300], [-250, -150], [400, 250])], 18, 18));
     const rock = new THREE.MeshStandardMaterial({ color: 0x6a5a4a, roughness: 0.9 });
     const g = new THREE.Group();
     const base = new THREE.Mesh(new THREE.CylinderGeometry(14, 16, 1.6, 40), rock);

@@ -631,14 +631,20 @@ export class World {
     if (Math.hypot(p.x + 2350, p.z + 1850) < 800 && p.y < -5) return Math.hypot(p.x + 2870, p.z + 1470) < 60 ? "🔱 Temple englouti" : "🐠 Atlantis Royale";
     if (Math.hypot(p.x + 420, p.z + 820) < 20) return "🔥 Temple des éléments";
     if (Math.hypot(p.x - ZONES.arena.x, p.z - ZONES.arena.z) < ZONES.arena.r * 1.1) return "⚔️ Arène royale (PvP)";
-    if (Math.abs(p.z - 520) < 40 && p.x < -820 && p.x > -1120) return "Marina royale";
+    if (Math.abs(p.z - 470) < 30 && p.x < -1832 && p.x > -2110) return "Port impérial — marina royale";
+    {
+      const im = ZONES.imperial;
+      if (p.x > -1611 && p.x < -1089 && Math.abs(p.z - 470) < 72 && p.y > im.h - 2) return p.y > im.h + 115 ? "Tour Impériale — belvédère" : "Palais Impérial";
+      if (p.x > -1840 && p.x < -840 && p.z > 60 && p.z < 980) return "Palais Impérial — domaine";
+      if (Math.abs(p.z - ZONES.avenue.z) < 26 && p.x > -840 && p.x < ZONES.avenue.x2) return "Avenue Impériale";
+    }
     if (onMountain(p.x, p.z, 1) || (Math.abs(p.x) < 240 && p.z > 320 && p.z < MOUNTAIN.z)) {
       const dm = Math.hypot(p.x - MOUNTAIN.x, p.z - MOUNTAIN.z);
       if (Math.abs(p.x - MOUNTAIN.x - 600) < 52 && Math.abs(p.z - MOUNTAIN.z + 300) < 42) return "Garage impérial";
       const ap = inAirport(p.x, p.z, 0);
       if (ap) return ap.name;
       if (dm >= MOUNTAIN.plateau && Math.abs(p.x) < 240) return "Route impériale — col royal";
-      return dm < MOUNTAIN.plateau ? (dm < 300 ? "Palais Impérial" : "Palais Impérial — jardins et cité") : "Montagne Royale";
+      return dm < MOUNTAIN.plateau ? (dm < 300 ? "Citadelle royale" : "Citadelle — jardins et cité") : "Montagne Royale";
     }
     const ap = inAirport(p.x, p.z, 0);
     if (ap) return ap.name;

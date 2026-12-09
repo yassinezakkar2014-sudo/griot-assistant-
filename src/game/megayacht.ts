@@ -202,13 +202,8 @@ export class Yacht {
     G.scene.add(r);
     // le pont est praticable (même quand le yacht a bougé) : surface + murs des étages
     G.physics.surfaces.push((x, z) => this.deckHeight(x, z));
-    // marina du royaume : borne pour rejoindre le méga-yacht
-    const yG = 1;
-    const pier = new THREE.Mesh(new THREE.BoxGeometry(180, 1, 8), mat.wood);
-    pier.position.set(-930, yG - 0.4, 520);
-    G.scene.add(pier);
-    G.physics.addBox({ x: -1020, y: -6, z: 516 }, { x: -840, y: yG, z: 524 }, "marina");
-    G.interact.add({ id: "yacht-board", pos: V3(-1005, 1.4, 520), radius: 6, enabled: () => G.mode === "foot", label: () => "🛥️ Rejoindre le méga-yacht Étoile Royale", action: () => bus.emit("toast", { text: this.board() }) });
+    // marina du royaume (Port impérial, sur la jetée du Palais Impérial) : borne pour rejoindre le méga-yacht
+    G.interact.add({ id: "yacht-board", pos: V3(-2075, 5.6, 470), radius: 6, enabled: () => G.mode === "foot", label: () => "🛥️ Rejoindre le méga-yacht Étoile Royale", action: () => bus.emit("toast", { text: this.board() }) });
     G.interact.add({ id: "yacht-suite", pos: () => this.toWorld(this.helm.clone().add(V3(60, 1, 40))), radius: 8, enabled: () => G.mode === "foot" && this.onDeck, label: () => "🛏 Entrer dans la suite royale", action: () => G.yachtCabin?.enter() });
     G.interact.add({ id: "yacht-helm", pos: () => this.toWorld(this.helm).add(V3(0, 1, 0)), radius: 8, enabled: () => G.mode === "foot" && this.onDeck, label: () => "🧭 Prendre la barre du méga-yacht", action: () => this.takeHelm() });
     G.world.markers.push({ id: "megayacht", name: "Méga-yacht Étoile Royale", pos: this.root.position, icon: "🛥", visible: () => true });
@@ -330,8 +325,8 @@ export class Yacht {
       bus.emit("toast", { text: `🛥️ La navette vous dépose à ${c.k.name}. Dites « yacht » pour remonter à bord.` });
     } else {
       bus.emit("fade");
-      G.player.teleport(V3(-900, 1.3, 520), -Math.PI / 2);
-      bus.emit("toast", { text: "🛥️ La navette vous dépose à la marina royale. Dites « yacht » pour remonter à bord." });
+      G.player.teleport(V3(-2040, 5.0, 470), -Math.PI / 2);
+      bus.emit("toast", { text: "🛥️ La navette vous dépose au Port impérial (marina royale), sur la jetée du Palais Impérial. Dites « yacht » pour remonter à bord." });
     }
   }
 

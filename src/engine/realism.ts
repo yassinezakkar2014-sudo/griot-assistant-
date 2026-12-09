@@ -179,6 +179,8 @@ export class Realism {
     if (Math.hypot(x - ZONES.park.x, z - ZONES.park.z) < ZONES.park.r * 1.1) return false;
     if (Math.hypot(x - ZONES.arena.x, z - ZONES.arena.z) < 120) return false;
     if (inAirport(x, z, 60)) return false;
+    if (x > ZONES.imperial.x1 - 40 && x < ZONES.imperial.x2 + 40 && z > ZONES.imperial.z1 - 40 && z < ZONES.imperial.z2 + 40) return false; // domaine du Palais Impérial
+    if (Math.abs(z - ZONES.avenue.z) < 32 && x > ZONES.avenue.x1 - 40 && x < ZONES.avenue.x2 + 40) return false; // Avenue Impériale
     if (Math.hypot(x - MOUNTAIN.x, z - MOUNTAIN.z) < MOUNTAIN.plateau + 50) return false; // cité impériale (pelouses déjà soignées)
     for (const k of COUNTRIES) if (Math.hypot(x - k.x, z - k.z) < k.r * 0.47) return false;
     const hw = (G.world as any).highway as { onRoad: (x: number, z: number) => boolean } | undefined;
