@@ -13,6 +13,8 @@ const H = ZONES.imperial.h;
 /** enceinte (remparts) */
 export const RAMPART = { x1: -1830, x2: -850, z1: 70, z2: 970 };
 const AV = ZONES.avenue;
+/** z du perron du palais (sentinelles) */
+const GRAND_FRONT_Z = 470 + 70 + 19;
 /** emplacements réservés aux installations (concert, défilé, nid, aire d'atterrissage) */
 export const DOMAIN_SLOTS = {
   concert: V3(-1020, H, 234),
@@ -197,17 +199,184 @@ export function buildDomain(gp: GrandPalace) {
   }
 
   // ================================================================ cour d'honneur, avenue intérieure, barrières dorées
-  box(-1480, H - 0.4, 545, -1220, H + 0.02, 735, paving, false);
+  // place d'armes en gravier rouge, bordée de pierre claire
+  box(-1484, H - 0.4, 541, -1216, H + 0.01, 739, paving, false);
+  box(-1480, H - 0.4, 545, -1220, H + 0.03, 735, new THREE.MeshStandardMaterial({ color: 0xa9473a, roughness: 0.9 }), false);
   box(R.x2, H - 0.4, AV.z - 15, -1220, H + 0.03, AV.z + 15, road, false);
   for (const s of [-1, 1]) box(R.x2, H + 0.03, AV.z + s * 15 - 0.4, -1220, H + 0.06, AV.z + s * 15 + 0.4, gold, false);
   for (let x = R.x2 - 20; x > -1220; x -= 30) for (const s of [-1, 1]) lamp(x, AV.z + s * 18);
   // barrières dorées le long de l'avenue intérieure (ouvertures tous les 90 m)
   for (let x = R.x2 - 10; x > -1215; x -= 90) for (const s of [-1, 1]) fence(x, AV.z + s * 20, Math.max(-1215, x - 70), AV.z + s * 20);
   // barrière autour de la cour d'honneur (ouverte côté avenue et côté palais)
-  fence(-1480, 735, -1220, 735);
-  fence(-1480, 545, -1480, 735);
-  fence(-1220, 680, -1220, 735);
-  fence(-1220, 545, -1220, 600);
+  // hautes grilles en fer forgé noir à pointes dorées, grand portail central et piliers à lanternes
+  const iron = new THREE.MeshStandardMaterial({ color: 0x15161c, roughness: 0.4, metalness: 0.6 });
+  const bars: THREE.Matrix4[] = [];
+  const tips: THREE.Matrix4[] = [];
+  const brails: THREE.Matrix4[] = [];
+  const railing = (x1: number, z1: number, x2: number, z2: number, h = 3.6) => {
+    const len = Math.hypot(x2 - x1, z2 - z1);
+    const ry = Math.atan2(-(z2 - z1), x2 - x1);
+    for (let d = 0; d <= len; d += 0.45) {
+      const x = x1 + ((x2 - x1) * d) / len,
+        z = z1 + ((z2 - z1) * d) / len;
+      bars.push(M(x, H + h / 2, z, 0, 1, h, 1));
+      tips.push(M(x, H + h + 0.12, z));
+    }
+    for (const hh of [0.3, h - 0.5]) brails.push(M((x1 + x2) / 2, H + hh, (z1 + z2) / 2, ry, len, 1, 1));
+    G.physics.addBox({ x: Math.min(x1, x2) - 0.15, y: H, z: Math.min(z1, z2) - 0.15 }, { x: Math.max(x1, x2) + 0.15, y: H + h, z: Math.max(z1, z2) + 0.15 }, "imperial");
+  };
+  const pier = (x: number, z: number) => {
+    box(x - 1.3, H, z - 1.3, x + 1.3, H + 6, z + 1.3, stone);
+    box(x - 1.6, H + 6, z - 1.6, x + 1.6, H + 6.6, z + 1.6, gold, false);
+    const l = new THREE.Mesh(new THREE.SphereGeometry(0.7, 16, 10), mat.glowGold);
+    l.position.set(x, H + 7.6, z);
+    root.add(l);
+    cyl(0.25, 0.9, iron, x, H + 6.6, z);
+  };
+  railing(-1480, 737, -1360, 737);
+  railing(-1340, 737, -1220, 737);
+  railing(-1480, 545, -1480, 737);
+  railing(-1220, 680, -1220, 737);
+  railing(-1220, 545, -1220, 600);
+  inst(new THREE.BoxGeometry(0.07, 1, 0.07), iron, bars);
+  inst(new THREE.ConeGeometry(0.08, 0.26, 6), gold, tips);
+  inst(new THREE.BoxGeometry(1, 0.1, 0.08), iron, brails);
+  for (const x of [-1480, -1360, -1340, -1220]) pier(x, 737);
+  for (const z of [600, 680]) pier(-1220, z);
+  // portail central : deux vantaux ouverts, noirs et or, avec couronne
+  for (const s of [-1, 1]) {
+    const leaf = new THREE.Group();
+    for (let i = 0; i < 18; i++) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.08, 4.6, 0.08), iron);
+      b.position.set(s * (0.25 + i * 0.5), 2.3 + Math.sin((i / 17) * Math.PI) * 0.4, 0);
+      leaf.add(b);
+    }
+    for (const hh of [0.4, 2.2, 4.2]) {
+      const r = new THREE.Mesh(new THREE.BoxGeometry(9, 0.12, 0.1), hh === 2.2 ? gold : iron);
+      r.position.set(s * 4.5, hh, 0);
+      leaf.add(r);
+    }
+    const orn = new THREE.Mesh(new THREE.TorusGeometry(1, 0.1, 6, 24), gold);
+    orn.position.set(s * 4.5, 3.2, 0);
+    leaf.add(orn);
+    leaf.position.set(-1350 + s * -9, H, 737);
+    leaf.rotation.y = s * -1.2;
+    root.add(leaf);
+  }
+  const gcrown = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.18, 8, 32), gold);
+  gcrown.position.set(-1350, H + 8.5, 737);
+  root.add(gcrown);
+  box(-1360, H + 6.9, 736.8, -1340, H + 7.2, 737.2, gold, false);
+  // monument doré au centre de la place : bassin, socle de marbre à gradins, statues et Victoire ailée dorée
+  {
+    const mx = -1350,
+      mz = 690;
+    const water = new THREE.MeshStandardMaterial({ color: 0x3aa8e8, roughness: 0.03, metalness: 0.4, emissive: 0x0a3050, emissiveIntensity: 0.5 });
+    const marble = new THREE.MeshStandardMaterial({ color: 0xfbf8f0, roughness: 0.35 });
+    cyl(16, 1, marble, mx, H, mz, true, 64);
+    cyl(15.2, 0.2, water, mx, H + 0.85, mz, false, 64);
+    cyl(8, 2, marble, mx, H, mz, true, 48);
+    cyl(5.5, 3, marble, mx, H + 2, mz, false, 8);
+    cyl(3.6, 9, marble, mx, H + 5, mz, false, 8, 2.6);
+    cyl(3.2, 0.6, gold, mx, H + 14, mz, false, 24);
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      deco("statue", mx + Math.cos(a) * 6.6, mz + Math.sin(a) * 6.6, -a + Math.PI / 2, 1.6, H + 2);
+    }
+    // la Victoire ailée
+    const v = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.ConeGeometry(1.1, 4.2, 16), gold);
+    body.position.y = 2.1;
+    v.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 12), gold);
+    head.position.y = 4.6;
+    v.add(head);
+    for (const s of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.ConeGeometry(0.9, 4.4, 4).rotateZ(s * 0.5), gold);
+      wing.scale.z = 0.25;
+      wing.position.set(s * 1.4, 4.2, -0.4);
+      v.add(wing);
+    }
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 2.2, 8), gold);
+    arm.position.set(0.6, 5.4, 0.2);
+    arm.rotation.z = -0.35;
+    v.add(arm);
+    const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.1, 6, 16), mat.glowGold);
+    wreath.position.set(1, 6.6, 0.2);
+    v.add(wreath);
+    v.position.set(mx, H + 14.6, mz);
+    v.rotation.y = Math.PI;
+    root.add(v);
+    // massifs de fleurs rouges et jaunes autour du monument et devant le palais
+    const fl: THREE.Matrix4[] = [];
+    const fc: THREE.Color[] = [];
+    const red = new THREE.Color(0xd81e2a),
+      yel = new THREE.Color(0xffc81e);
+    for (let i = 0; i < 520; i++) {
+      const a = (i / 520) * Math.PI * 2 * 7,
+        r = 17.5 + (i % 7) * 0.75;
+      fl.push(M(mx + Math.cos(a) * r, H + 0.35, mz + Math.sin(a) * r, i, 0.55, 0.7, 0.55));
+      fc.push(i % 7 < 4 ? red : yel);
+    }
+    for (const x0 of [-1472, -1302])
+      for (let i = 0; i < 420; i++) {
+        fl.push(M(x0 + (i % 70) * 1.0, H + 0.35, 576 + Math.floor(i / 70) * 1.0, i, 0.55, 0.7, 0.55));
+        fc.push(Math.floor(i / 70) % 3 === 1 ? yel : red);
+      }
+    inst(new THREE.IcosahedronGeometry(0.55, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }), fl, fc);
+    for (const x0 of [-1473, -1303]) box(x0, H - 0.3, 575, x0 + 72, H + 0.1, 582.5, mat.hedge, false);
+  }
+  // garde impériale : tuniques rouges et hauts bonnets noirs — sentinelles et relève de la garde
+  const tunic = new THREE.MeshStandardMaterial({ color: 0xc8141e, roughness: 0.6 });
+  const navy = new THREE.MeshStandardMaterial({ color: 0x14182a, roughness: 0.7 });
+  const fur = new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 1 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0xc8966a, roughness: 0.8 });
+  const guard = () => {
+    const g = new THREE.Group();
+    const legs: THREE.Mesh[] = [];
+    for (const s of [-1, 1]) {
+      const l = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.95, 0.24).translate(0, -0.47, 0), navy);
+      l.position.set(s * 0.14, 0.95, 0);
+      g.add(l);
+      legs.push(l);
+    }
+    const t = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.78, 0.36), tunic);
+    t.position.y = 1.34;
+    g.add(t);
+    const belt = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.08, 0.38), barWhite);
+    belt.position.y = 1.0;
+    g.add(belt);
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), skin);
+    h.position.y = 1.9;
+    g.add(h);
+    const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.23, 0.62, 14), fur);
+    hat.position.y = 2.28;
+    g.add(hat);
+    const rifle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.2, 0.08), navy);
+    rifle.position.set(0.38, 1.55, 0.05);
+    g.add(rifle);
+    g.scale.setScalar(1.15);
+    root.add(g);
+    return { g, legs };
+  };
+  const sentry = (x: number, z: number, ry: number) => {
+    const b = box(x - 0.9, H, z - 0.9, x + 0.9, H + 3, z + 0.9, navy);
+    void b;
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(1.4, 1, 4).rotateY(Math.PI / 4), navy);
+    roof.position.set(x, H + 3.5, z);
+    root.add(roof);
+    const s = guard();
+    s.g.position.set(x + Math.sin(ry) * 1.4, H, z + Math.cos(ry) * 1.4);
+    s.g.rotation.y = ry;
+  };
+  sentry(-1366, 742, 0);
+  sentry(-1334, 742, 0);
+  for (const x of [-1357, -1343]) {
+    const s = guard();
+    s.g.position.set(x, H + 0.45, GRAND_FRONT_Z);
+  }
+  const squad: { g: THREE.Group; legs: THREE.Mesh[]; ox: number; oz: number }[] = [];
+  for (let i = 0; i < 12; i++) squad.push({ ...guard(), ox: (i % 6) * 1.6, oz: Math.floor(i / 6) * 1.8 });
   for (const [x, z] of [[-1430, 705], [-1270, 705]]) {
     cyl(13, 1, stone, x, H, z, true, 48);
     const w = cyl(12.2, 0.2, new THREE.MeshStandardMaterial({ color: 0x3aa8e8, roughness: 0.03, metalness: 0.4, emissive: 0x0a3050, emissiveIntensity: 0.5 }), x, H + 0.85, z, false, 48);
@@ -413,6 +582,17 @@ export function buildDomain(gp: GrandPalace) {
       g.body.enabled = g.t < 0.3;
     }
     for (let i = 0; i < flags.length; i++) flags[i].rotation.y = Math.sin(t * 2 + i) * 0.25;
+    // relève de la garde : la colonne défile d'un bout à l'autre de la place d'armes
+    const ph = ((t * 1.4) / 200) % 2,
+      dir = ph < 1 ? 1 : -1,
+      cx = -1450 + 200 * (ph < 1 ? ph : 2 - ph);
+    const sw = Math.sin(t * 5.5) * 0.45;
+    for (const m of squad) {
+      m.g.position.set(cx - dir * m.ox, H + Math.abs(Math.sin(t * 5.5)) * 0.05, 612 + m.oz);
+      m.g.rotation.y = dir * (Math.PI / 2);
+      m.legs[0].rotation.x = sw;
+      m.legs[1].rotation.x = -sw;
+    }
   });
 }
 
