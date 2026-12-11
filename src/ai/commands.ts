@@ -168,6 +168,12 @@ function clause(raw: string): Intent | null {
     if (pl && pl.outdoor) return { action: "fly_to", target: pl.id + "|super" };
     return { action: "toggle_supersonic", target: /\b(desactiv\w*|coupe|arrete|ralenti\w*|off)\b/.test(t) ? "off" : "on" };
   }
+  // secrets du Palais Impérial : palais volant, palais de cristal, alerte royale
+  if (/\balerte\b/.test(t) && /\b(royale|rouge|generale|maximum)\b|^alerte/.test(t)) return { action: "royal_alert", target: /\b(fin|stop|arrete|coupe|desactiv\w*|off|termine)\b/.test(t) ? "off" : "on" };
+  if (/\bpalais\b/.test(t) && /\b(cristal|diamant|transparent)\b/.test(t)) return { action: "palace_crystal", target: /\b(desactiv\w*|coupe|arrete|normal|pierre|off|enleve)\b/.test(t) ? "off" : /\bauto\w*\b/.test(t) ? "auto" : "on" };
+  if (/\bpalais\b/.test(t) && /\b(atterri\w*|pose|redescend\w*|repose|land)\b/.test(t)) return { action: "palace_fly", target: "down" };
+  if (/\bpalais\b/.test(t) && /\b(decoll\w*|envol\w*|vole|voler|volant|leve|souleve|take ?off|fly)\b/.test(t) && !/sous.?marin/.test(t)) return { action: "palace_fly", target: "up" };
+  if ((globalThis as any).__fortressFlying?.() && /\b(atterri\w*|land|pose.toi)\b/.test(t)) return { action: "palace_fly", target: "down" };
   if (/\b(furtif|furtivite|invisible|camouflage|cache)\w*\b/.test(t) && /\bpalais\b/.test(t)) return { action: "palace_stealth", target: /\b(desactiv\w*|coupe|arrete|visible|reapparai\w*|montre|off)\b/.test(t) ? "off" : "on" };
   if (/\b(furtif|furtivite|camouflage|stealth|cloak)\b/.test(t) || (/\binvisible\b/.test(t) && V.ship.test(t))) return { action: "toggle_stealth", target: /\b(desactiv\w*|coupe|arrete|enleve|visible|off)\b/.test(t) ? "off" : "on" };
   if (/\b(decoll\w*|take ?off|despeg\w*|leve|en l air)\b/.test(t)) return { action: "takeoff" };

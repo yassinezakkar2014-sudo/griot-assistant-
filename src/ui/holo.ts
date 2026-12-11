@@ -1,8 +1,16 @@
 // TABLEAU DE BORD HOLOGRAPHIQUE de l'écran d'accueil GRIOT : jauges circulaires, barres, courbes,
 // camembert et spectre, dessinés en traits cyan fins sur fond noir. Animé seulement quand il est visible.
 
-const CY = "rgba(150, 225, 255,";
-const col = (a: number) => `${CY} ${a})`;
+/** couleur du thème courant (« r, g, b »), lue dans la variable CSS --holo-rgb */
+let CY = "150, 225, 255";
+const col = (a: number) => `rgba(${CY}, ${a})`;
+export function themeRGB() {
+  return CY;
+}
+function readTheme() {
+  const v = getComputedStyle(document.documentElement).getPropertyValue("--holo-rgb").trim();
+  if (v) CY = v;
+}
 
 type Widget = { c: HTMLCanvasElement; kind: string; seed: number };
 
@@ -184,6 +192,8 @@ export function initHolo() {
   const widgets: Widget[] = [...root.querySelectorAll<HTMLCanvasElement>("canvas[data-w]")].map((c, i) => ({ c, kind: c.dataset.w!, seed: i * 2.7 }));
   const loader = document.getElementById("loader")!;
   let last = 0;
+  readTheme();
+  setInterval(readTheme, 1000);
   const loop = (ms: number) => {
     requestAnimationFrame(loop);
     // ~30 i/s, et seulement si l'accueil est visible (pas pendant le jeu)

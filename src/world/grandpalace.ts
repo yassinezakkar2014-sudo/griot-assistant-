@@ -159,6 +159,12 @@ export class GrandPalace {
   /** mode furtif : une vague d'invisibilité traverse tout le palais et son domaine (~4 s) */
   setStealth(on: boolean) {
     if (on === this.stealth || this.sweep) return;
+    if (on && this.crystal) {
+      for (const [m, mt] of this.crystalOrig) m.material = mt;
+      this.crystalOrig.clear();
+      this.crystal = false;
+      if (this.sparkles) this.sparkles.visible = false;
+    }
     this.stealth = on;
     const parts: { m: THREE.Mesh; x: number }[] = [];
     const c = new THREE.Vector3();
@@ -193,6 +199,53 @@ export class GrandPalace {
       if (!s.on) this.originals.clear();
       this.sweep = null;
     }
+  }
+
+  // ============================================================== palais de cristal (à minuit, ou sur ordre)
+  /** null = automatique (de 23 h 30 à 1 h 30), true/false = forcé par le joueur */
+  crystalForce: boolean | null = null;
+  crystal = false;
+  private crystalOrig = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
+  private sparkles: THREE.Points | null = null;
+  setCrystal(force: boolean | null) {
+    this.crystalForce = force;
+    this.updateCrystal(true);
+  }
+  private updateCrystal(announce = false) {
+    const h = G.env.hour;
+    const want = !this.stealth && !this.sweep && (this.crystalForce ?? (h >= 23.5 || h < 1.5));
+    if (want === this.crystal) return;
+    this.crystal = want;
+    if (want) {
+      const cm = new THREE.MeshPhysicalMaterial({ color: 0xd8f6ff, emissive: 0x58c8ff, emissiveIntensity: 0.55, roughness: 0.04, metalness: 0.15, transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide });
+      const edge = new THREE.MeshBasicMaterial({ color: 0xbff0ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+      this.common.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        this.crystalOrig.set(m, m.material);
+        m.material = (m as any).isInstancedMesh ? edge : cm;
+      });
+      if (!this.sparkles) {
+        const n = 2500;
+        const a = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) {
+          a[i * 3] = GRAND.x + (Math.random() - 0.5) * 2 * (HX + 140);
+          a[i * 3 + 1] = GRAND.y + Math.random() * (N * FH + 60);
+          a[i * 3 + 2] = GRAND.z + (Math.random() - 0.5) * 2 * (HZ + 20);
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.BufferAttribute(a, 3));
+        this.sparkles = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xe8fbff, size: 1.4, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+        this.common.add(this.sparkles);
+      }
+      this.sparkles.visible = true;
+      G.audio.whoosh(2.5, 300, 2600, 0.2);
+    } else {
+      for (const [m, mt] of this.crystalOrig) m.material = mt;
+      this.crystalOrig.clear();
+      if (this.sparkles) this.sparkles.visible = false;
+    }
+    if (announce || want) bus.emit("toast", { text: want ? "💎 Le Palais Impérial devient un palais de cristal, transparent et lumineux comme un diamant géant." : "🏛️ Le Palais Impérial reprend sa pierre et son or.", kind: want ? "gold" : undefined });
   }
 
   // ============================================================== outils de construction
@@ -1561,6 +1614,8 @@ export class GrandPalace {
     this.domain.visible = dist < 9000;
     this.updateSweep(dt);
     this.updateNight();
+    this.updateCrystal();
+    if (this.sparkles?.visible) (this.sparkles.material as THREE.PointsMaterial).opacity = 0.6 + Math.sin(t * 3) * 0.3;
     if (!this.root.visible) {
       this.inside = false;
       return;

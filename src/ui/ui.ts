@@ -172,6 +172,16 @@ export class UI {
     bus.on("ui:command", () => this.command());
     bus.on("ui:elevator", () => this.elevator());
     bus.on("ui:map", () => this.map());
+    // petite fenêtre à choix (énigmes, questions) : la réponse choisie est renvoyée à pick()
+    bus.on("ui:choice", (d: { title: string; text: string; options: string[]; pick: (i: number) => void }) => {
+      const card = this.openModal("choice", `<h2 class="mt">${d.title}</h2><p class="hint" style="font-size:15px">${d.text}</p><div class="row wrap">${d.options.map((o, i) => `<button class="btn" data-pick="${i}">${o}</button>`).join("")}</div>`);
+      card.querySelectorAll<HTMLButtonElement>("[data-pick]").forEach((b) =>
+        b.addEventListener("click", () => {
+          this.closeModal();
+          d.pick(+b.dataset.pick!);
+        })
+      );
+    });
     bus.on("ui:deco", () => this.decoPanel());
     bus.on("ui:multi", () => this.multi());
     bus.on("mp:chat", (d: { name: string; text: string }) => {
