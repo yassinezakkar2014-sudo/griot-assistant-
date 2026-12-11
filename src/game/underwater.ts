@@ -269,14 +269,14 @@ export class Underwater {
   private update(dt: number) {
     this.t += dt;
     const cam = G.camera.position;
-    const under = cam.y < SEA - 0.3 && !(G.env as any).space;
+    const under = cam.y < SEA - 0.3 && !(G.env as any).space && !(G as any).inVault?.();
     const env = G.env as any;
     // ambiance sous l'eau (partout où la caméra passe sous la surface)
     this.overlay.classList.toggle("on", under);
     if (under) {
       if (!this.inside) this.savedFog = env.fog.density;
       env.fog.color.setRGB(0.04, 0.22, 0.34);
-      env.fog.density = 0.012;
+      env.fog.density = (G as any).dryZone?.(cam.x, cam.z) ? 0.0035 : 0.012;
       G.scene.background = env.fog.color;
       env.sky.visible = false;
     }
@@ -284,7 +284,7 @@ export class Underwater {
     const pl = G.player;
     const near = Math.hypot(pl.position.x - ATLANTIS.x, pl.position.z - ATLANTIS.z) < ATLANTIS.r + 80;
     // nage
-    if (G.mode === "foot" && near && pl.position.y < SEA - 1) {
+    if (G.mode === "foot" && near && pl.position.y < SEA - 1 && !(G as any).dryZone?.(pl.position.x, pl.position.z)) {
       pl.gravityMul = 0.12;
       const inp = G.input;
       if (inp.down("Space", "TouchJump")) pl.velocity.y = Math.min(pl.velocity.y + 18 * dt, 5);

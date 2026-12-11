@@ -92,6 +92,7 @@ export function placeFromText(t: string): Place | null {
   for (const p of PLACES) if (p.id.startsWith("country:") && new RegExp(`\\b${normalize(p.name)}\\b`).test(n)) return p;
   if (/citadelle|palais (de la |sur la )?montagne|montagne royale|ancien palais imperial/.test(n)) return PLACES.find((p) => p.id === "citadel") ?? null;
   if (/avenue imperiale/.test(n)) return PLACES.find((p) => p.id === "imperial-avenue") ?? null;
+  if (/palais sous.?marin|sous.?marin.*palais|palais jumeau/.test(n)) return PLACES.find((p) => p.id === "twin") ?? null;
   if (/tour imperiale|belvedere/.test(n)) return PLACES.find((p) => p.id === "imperial-tower") ?? null;
   if (/imperial|grand palais|mon nouveau palais/.test(n)) return PLACES.find((p) => p.id === "imperial") ?? null;
   if (/\bmall\b|centre commercial|boutique|magasin|shopping/.test(n)) return PLACES.find((p) => p.id === "mall") ?? null;
@@ -420,6 +421,23 @@ export async function runAction(action: string, target?: string | null): Promise
         G.player.teleport(fp.hall.clone());
       }
       return ap.fly(from, /panoram/.test(n) ? from : dest);
+    }
+    case "palace_fly": {
+      const f = (G as any).fortress;
+      if (!f) return "Le palais ne peut pas voler pour l'instant.";
+      if (target === "down") return f.land();
+      if (!G.grand.isIn(G.player.position) && Math.hypot(G.player.position.x - G.grand.front.x, G.player.position.z - G.grand.front.z) > 1500) G.player.teleport(G.grand.front.clone(), 0);
+      return f.takeoff();
+    }
+    case "palace_crystal": {
+      const v = String(target ?? "on");
+      G.grand.setCrystal(v === "auto" ? null : v !== "off");
+      return v === "off" ? "Le Palais Impérial reprend sa pierre et son or." : v === "auto" ? "Le palais redeviendra de cristal chaque nuit à minuit." : "Le Palais Impérial devient un palais de cristal, transparent et lumineux comme un diamant géant.";
+    }
+    case "royal_alert": {
+      const on = String(target ?? "") !== "off";
+      bus.emit("royal:alert", on);
+      return on ? "Alerte royale ! Tous les systèmes du royaume sont en éveil, Majesté." : "Fin de l'alerte royale. Le royaume retrouve son calme.";
     }
     case "palace_stealth": {
       const on = String(target ?? "") !== "off";
