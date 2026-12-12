@@ -47,9 +47,27 @@ async function faceapi() {
   if (api) return api;
   const m: any = await import("@vladmandic/face-api");
   const base = new URL("models/face/", document.baseURI).href;
+  try {
+    await m.tf?.ready?.();
+  } catch {
+    await m.tf?.setBackend?.("cpu");
+  }
   await Promise.all([m.nets.tinyFaceDetector.loadFromUri(base), m.nets.faceLandmark68Net.loadFromUri(base), m.nets.faceRecognitionNet.loadFromUri(base)]);
   api = m;
   return m;
+}
+
+/** image fixe de la caméra : Safari (iPad/iPhone) lit mal la vidéo directement, une copie sur canevas est fiable */
+const snap = document.createElement("canvas");
+function frame(video: HTMLVideoElement) {
+  const w = video.videoWidth,
+    h = video.videoHeight;
+  if (!w || !h) return null;
+  const k = Math.min(1, 640 / Math.max(w, h));
+  snap.width = Math.round(w * k);
+  snap.height = Math.round(h * k);
+  snap.getContext("2d")!.drawImage(video, 0, 0, snap.width, snap.height);
+  return snap;
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -150,6 +168,13 @@ export class FaceID {
     video.playsInline = true;
     await video.play().catch(() => undefined);
     this.video = video;
+    // attend que la caméra envoie vraiment des images (lent au premier lancement sur iPad)
+    const t0 = performance.now();
+    while ((video.readyState < 2 || !video.videoWidth) && performance.now() - t0 < 8000) {
+      await new Promise((r) => setTimeout(r, 100));
+      if (video.paused) await video.play().catch(() => undefined);
+    }
+    if (!video.videoWidth) throw new Error("la caméra ne renvoie pas d'image (autorisez la caméra dans Réglages › Safari › Caméra)");
   }
 
   stopCamera() {
@@ -159,10 +184,23 @@ export class FaceID {
     this.video = null;
   }
 
-  private async descriptor(video: HTMLVideoElement) {
+  private async descriptor(video: HTMLVideoElement, retry = true): Promise<{ d: number[]; box: { x: number; y: number; width: number } } | null> {
     const f = await faceapi();
-    const r = await f.detectSingleFace(video, new f.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 })).withFaceLandmarks().withFaceDescriptor();
-    return r ? { d: Array.from(r.descriptor as Float32Array), box: r.detection.box as { x: number; y: number; width: number } } : null;
+    const img = frame(video);
+    if (!img) return null;
+    try {
+      const r = await f.detectSingleFace(img, new f.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.4 })).withFaceLandmarks().withFaceDescriptor();
+      if (r && Array.from(r.descriptor as Float32Array).some((v) => Number.isNaN(v))) throw new Error("empreinte invalide");
+      return r ? { d: Array.from(r.descriptor as Float32Array), box: r.detection.box as { x: number; y: number; width: number } } : null;
+    } catch (e) {
+      // la carte graphique refuse le calcul (fréquent sur iPad quand le jeu tourne) : on passe en calcul classique
+      if (retry && f.tf?.getBackend?.() !== "cpu") {
+        await f.tf.setBackend("cpu");
+        await f.tf.ready();
+        return this.descriptor(video, false);
+      }
+      throw e;
+    }
   }
 
   private best(d: number[]) {
