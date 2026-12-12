@@ -197,7 +197,7 @@ export function initHolo() {
   const loop = (ms: number) => {
     requestAnimationFrame(loop);
     // ~30 i/s, et seulement si l'accueil est visible (pas pendant le jeu)
-    if (ms - last < 33) return;
+    if (ms - last < 50) return;
     last = ms;
     if (loader.classList.contains("gone") || document.body.classList.contains("aisam") || document.hidden || root.offsetParent === null) return;
     const t = ms / 1000;

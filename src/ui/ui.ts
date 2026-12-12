@@ -576,7 +576,7 @@ export class UI {
 
   settings() {
     const v = this.griot.voice.settings;
-    const s = (window as any).__griotSettings as { bloom: boolean; shadows: boolean; pixelRatio: number; ao: boolean; realistic: boolean };
+    const s = (window as any).__griotSettings as { bloom: boolean; shadows: boolean; pixelRatio: number; ao: boolean; realistic: boolean; auto: boolean };
     const card = this.openModal(
       "settings",
       `<h2 class="mt">Réglages</h2>
@@ -589,6 +589,7 @@ export class UI {
         <label><input type="checkbox" ${s.realistic ? "checked" : ""} data-s="realistic"> Graphismes réalistes (océan miroir, ombres 4K)</label>
         <label><input type="checkbox" ${s.ao ? "checked" : ""} data-s="ao"> Qualité Ultra (ombres de contact)</label>
         <button class="btn" data-s="refresh" type="button">🔄 Forcer la mise à jour du jeu</button>
+        <label><input type="checkbox" ${s.auto ? "checked" : ""} data-s="auto"> Qualité automatique (baisse les graphismes si ça rame)</label>
         <button class="btn small" data-s="ultra">✨ Tout en Ultra</button>
         <label>Résolution <select data-s="pr"><option value="0.6">Performance</option><option value="1">Standard</option><option value="2">Haute</option></select></label>
         <hr>
@@ -615,6 +616,7 @@ export class UI {
       if (k === "shadows") s.shadows = el.checked;
       if (k === "ao") s.ao = el.checked;
       if (k === "realistic") s.realistic = el.checked;
+      if (k === "auto") s.auto = el.checked;
       if (k === "pr") s.pixelRatio = +el.value;
       if (k === "neural") v.neural = el.checked;
       if (k === "nv") v.neuralVoice = el.value;
@@ -644,7 +646,7 @@ export class UI {
         return;
       }
       if ((e.target as HTMLElement).dataset.s === "ultra") {
-        Object.assign(s, { bloom: true, shadows: true, ao: true, pixelRatio: 1, realistic: true });
+        Object.assign(s, { bloom: true, shadows: true, ao: true, pixelRatio: 1, realistic: true, auto: false });
         bus.emit("settings");
         this.settings();
         this.toast("✨ Qualité Ultra activée (plus gourmand en batterie).");
