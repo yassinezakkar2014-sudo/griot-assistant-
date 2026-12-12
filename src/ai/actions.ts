@@ -164,7 +164,7 @@ export async function runAction(action: string, target?: string | null): Promise
     G.ship = [...G.ships].sort((a, b) => a.root.position.distanceTo(G.player.position) - b.root.position.distanceTo(G.player.position))[0];
     // vaisseau nommé (« monte dans l'Améthyste », « prépare le Turquoise »…)
     const tn = normalize(String(target ?? ""));
-    const KEYS = ["talon", "faucon", "amethyste", "turquoise"];
+    const KEYS = ["talon", "faucon", "amethyste", "turquoise", "titan"];
     const named = G.ships.find((s) => normalize(s.name).split(" ").some((w) => KEYS.includes(w) && new RegExp(`\\b${w}\\b`).test(tn)));
     if (named) G.ship = named;
   }
@@ -496,6 +496,16 @@ export async function runAction(action: string, target?: string | null): Promise
       }
       G.player.emote(id);
       return ({ wave: "Coucou !", dance: "Que la fête commence !", clap: "Bravo !", bow: "Votre Majesté salue.", victory: "Victoire !", salute: "Garde à vous !", flex: "Quelle force !", laugh: "Ha ha ha !" } as Record<string, string>)[id] ?? "Emote !";
+    }
+    case "meteor":
+      return (G as any).meteor.start();
+    case "tsunami":
+      return (G as any).tsunami.start();
+    case "pilot_plane": {
+      const ap = (G as any).airPilot;
+      if (target === "off") return ap.leave();
+      if (G.mode !== "foot") return "Descendez d'abord du véhicule.";
+      return ap.start(/princesse/.test(String(target ?? "")) ? "princesses" : undefined);
     }
     case "butler": {
       const b = (G as any).butler;

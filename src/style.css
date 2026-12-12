@@ -894,3 +894,13 @@ body[data-mode="sub"] #crosshair { display: none; }
 .bt-feedback { min-height: 22px; font-weight: 700; }
 .bt-result { text-align: center; display: grid; gap: 10px; justify-items: center; }
 .bt-result .big { font: 800 56px Orbitron, sans-serif; color: #ffd27a; }
+
+/* ---- pilote de ligne */
+body[data-mode="plane"] .tbtns { display: none; }
+body[data-mode="plane"] .tbtns.ship { display: grid; }
+body[data-mode="plane"] #crosshair { display: none; }
+.pilot-btns { gap: 6px; flex-wrap: wrap; }
+.pilot-btns button { pointer-events: auto; border: 1px solid rgba(79, 210, 255, 0.5); background: rgba(79, 210, 255, 0.14); color: #eaf6ff; border-radius: 999px; padding: 4px 10px; font: 600 12px Manrope, system-ui, sans-serif; cursor: pointer; }
+
+/* ---- impact de la météorite : flash blanc */
+.impact-flash { position: fixed; inset: 0; z-index: 899; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 30%, #fff, #ffe2b0 40%, #ff9a50); }

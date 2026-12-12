@@ -17,9 +17,12 @@ import { UI } from "./ui/ui";
 import { initHolo } from "./ui/holo";
 import { initFx } from "./ui/fx";
 import { Fortress } from "./game/fortress";
+import { SEA } from "./world/terrain";
 import { RoyalEclipse } from "./game/eclipse";
 import { LuminousForest } from "./game/forest";
 import { MiniSub } from "./game/minisub";
+import { Meteor, FrozenTsunami } from "./game/cataclysm";
+import { AirPilot } from "./game/airpilot";
 import { buildSecrets, TWIN } from "./world/imperialsecrets";
 initHolo();
 initFx();
@@ -238,7 +241,14 @@ async function boot() {
     G.world.markers.push({ id: "ship-" + m.name, name: `Vaisseau ${m.name}`, pos: new THREE.Vector3(x, y, z), icon: "✈", visible: () => true });
     return sh;
   });
-  G.ships = [G.ship, falcon, ...minis];
+  // ROYAL TALON TITAN : version géante (≈ 400 m), en vol stationnaire au-dessus de la mer
+  const titanSpot = [[-2900, 1100], [-3200, 700], [-2800, 1700], [-3500, 1200], [-3800, 300]].find(([x, z]) =>
+    [0, 1, 2, 3, 4, 5, 6, 7, 8].every((k) => G.physics.terrain(x + (k < 8 ? Math.cos(k * 0.785) * 280 : 0), z + (k < 8 ? Math.sin(k * 0.785) * 280 : 0)) < SEA - 3)
+  ) ?? [-4200, 900];
+  const titan = new Ship({ name: "Titan Royal", scale: 30, spawn: new THREE.Vector3(titanSpot[0], SEA - 1.1, titanSpot[1]), yaw: Math.PI / 2, titan: true, accent: 0xffc84a, flame: 0xffa02a });
+  titan.build();
+  G.world.markers.push({ id: "ship-titan", name: "Royal Talon TITAN", pos: new THREE.Vector3(titanSpot[0], 0, titanSpot[1]), icon: "🛸", visible: () => true });
+  G.ships = [G.ship, falcon, ...minis, titan];
   G.cabin = new Cabin();
   G.cabin.build(G.ship);
   G.combat = new Combat();
@@ -253,6 +263,9 @@ async function boot() {
   G.train.build();
   G.airports = new Airports();
   G.airports.build();
+  const airPilot = new AirPilot();
+  airPilot.build();
+  (G as any).airPilot = airPilot;
   G.airCabin = new AirCabin();
   G.airCabin.build();
   G.weather = new Weather();
@@ -326,6 +339,12 @@ async function boot() {
   const minisub = new MiniSub();
   minisub.build();
   (G as any).minisub = minisub;
+  const meteor = new Meteor();
+  meteor.build();
+  (G as any).meteor = meteor;
+  const tsunami = new FrozenTsunami();
+  tsunami.build();
+  (G as any).tsunami = tsunami;
   G.fashion = new Fashion();
   G.fashion.build();
   G.concert = new Concert();
