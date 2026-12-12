@@ -1,10 +1,10 @@
 // GRIOT côté client : conversation (streaming), commandes du royaume, fichiers, mémoire, projets, modes.
-import { G, bus } from "../core";
+import { G, bus, normalize } from "../core";
 import { parseCommands, type Intent } from "./commands";
 import { runAction, gameSummary } from "./actions";
 import { GAME_ACTIONS, MODE_RULES, PERSONA } from "./persona";
 import { aiHeaders, browserAIKey, chatStream, getGroqKey, getOpenAIKey } from "./localapi";
-import { Voice } from "./voice";
+import { Voice, LANGS } from "./voice";
 
 export type GriotMode = "personal" | "business" | "research" | "creative" | "coder";
 export const MODE_LABELS: Record<GriotMode, string> = { personal: "Personal", business: "Business", research: "Research", creative: "Creative", coder: "Coder" };
@@ -55,6 +55,8 @@ export class Griot {
   history: Msg[] = [];
   pending: Attachment[] = [];
   busy = false;
+  /** mode interprète : langue cible (code BCP-47) */
+  translateTo: string | null = null;
   /** appel en direct : réponses courtes et rapides */
   callMode = false;
   /** Cerveau Claude fourni par la page hébergée (capacité « sample »), quand il n'y a pas de serveur. */
@@ -92,6 +94,10 @@ export class Griot {
     } catch {}
     for (const m of this.history.slice(-12)) this.render(m.role, m.content);
     this.voice.onFinal = (t) => this.send(t, { spoken: true });
+    bus.on("griot:translate", (code: string | null) => {
+      this.translateTo = code;
+      this.voice.langOverride = code;
+    });
     bus.on("griot:say", (d: { text: string; quiet?: boolean }) => {
       this.render("assistant", d.text);
       if (!d.quiet || !this.voice.speaking) this.voice.say(d.text);
@@ -227,6 +233,21 @@ export class Griot {
     this.render("user", shown || "📎");
     bus.emit("chat:user", text);
 
+    // 0) mode interprète : on traduit au lieu de répondre
+    const stopTrad = /\b(arrete|stop|desactive|coupe|quitte|fin)\w*\b.*\b(tradu|interpret)/.test(normalize(text));
+    if (this.translateTo && text && !atts.length && !stopTrad) {
+      if (!this.ai && !this.sampleFn) {
+        const r = "Le traducteur a besoin du cerveau IA de GRIOT (clé API ou serveur). Dites « arrête le traducteur » pour revenir.";
+        this.render("assistant", r);
+        return;
+      }
+      const L = LANGS.find((l) => l.code === this.translateTo)?.label ?? this.translateTo;
+      text = `[Mode interprète] Traduis fidèlement en ${L} le texte suivant. Réponds UNIQUEMENT par la traduction, sans guillemets, sans explication, sans phrase d'introduction :\n${text}`;
+      this.history.push({ role: "user", content: text });
+      if (this.ai) await this.stream(null, true);
+      else await this.streamSample([], true);
+      return;
+    }
     // 1) commandes du royaume (instantanées)
     if (!atts.length) {
       const intents = parseCommands(text);
@@ -576,6 +597,8 @@ function dataUrlToBlob(url: string) {
 }
 
 export const HELP = `**Commandes du royaume** (voix ou texte) :
+- 🎩 « organise ma journée » · « rappelle-moi de faire mes devoirs à 17h30 » · « mon journal intime » · « quiz de maths » · « traducteur en anglais »
+- 🌑 « éclipse royale » · 🪂 « wingsuit » / « saute du palais » · 🌳 « forêt des lucioles » · 🟡 « mon sous-marin » · 🛋 « wagon-salon » · 🏆 « course wingsuit », « course sous-marine », « classement »
 - « ouvre / ferme les portes du garage » · « ouvre la terrasse » · « appelle l'ascenseur »
 - « va au niveau 5 » · « montre-moi la salle de contrôle » · « emmène-moi à l'armurerie »
 - « prépare le Royal Talon » · « monte dans le vaisseau » · « démarre les moteurs » · « décolle » · « atterris » · « sors du vaisseau »

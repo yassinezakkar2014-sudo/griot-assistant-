@@ -1,5 +1,6 @@
 // Interface : HUD, panneau GRIOT, menus, carte, panneaux du royaume, contrôles tactiles.
 import { FaceID } from "./faceid";
+import { Butler } from "./butler";
 import * as THREE from "three";
 import { G, bus, clamp } from "../core";
 import { FLOORS } from "../world/palace";
@@ -69,6 +70,8 @@ export class UI {
     this.faceid = new FaceID((id, html, cls) => this.openModal(id, html, cls), (fn) => (this.onModalClose = fn));
     $("faceBtn").onclick = () => this.faceid.panel();
     this.faceid.startLock();
+    this.butler = new Butler((id, html, cls) => this.openModal(id, html, cls), (fn) => (this.onModalClose = fn), this.faceid, () => this.modalOpen === "butler");
+    (G as any).butler = this.butler;
     $("visBtn").onclick = () => this.vision();
     $("callBtn").onclick = () => this.call();
     $("avatarBtn").onclick = () => this.avatarPanel();
@@ -497,6 +500,7 @@ export class UI {
 
   private onModalClose: (() => void) | null = null;
   faceid!: FaceID;
+  butler!: Butler;
   closeModal() {
     if (!this.modalOpen) return;
     this.onModalClose?.();

@@ -69,6 +69,12 @@ export class Train {
   private camT = 0;
   private camPos = new THREE.Vector3();
   private table: { s: number; y: number }[] = [];
+  /** vue depuis le wagon-salon (intérieur luxueux : salon, restaurant, bar) */
+  salon = false;
+  private salonIn = new THREE.Group();
+  private salonHide: THREE.Object3D[] = [];
+  private info!: HTMLElement;
+  private salonBtn!: HTMLButtonElement;
 
   build() {
     G.scene.add(this.root);
@@ -164,12 +170,23 @@ export class Train {
       }
       this.root.add(c);
       this.cars.push(c);
+      if (k === 2) {
+        this.salonHide = c.children.filter((o) => o !== shell);
+        this.buildSalon(c);
+      }
     }
     this.s = this.stations[0].s;
     // HUD de voyage
     this.hud = document.createElement("div");
     this.hud.className = "train-hud";
     this.hud.hidden = true;
+    this.info = document.createElement("span");
+    const sb = document.createElement("button");
+    sb.className = "train-salon-btn";
+    sb.textContent = "🛋 Wagon-salon";
+    sb.onclick = () => this.toggleSalon();
+    this.salonBtn = sb;
+    this.hud.append(this.info, sb);
     document.body.appendChild(this.hud);
     G.palace.updaters.push((dt) => this.update(dt));
     G.world.markers.push({ id: "train", name: "Train royal", pos: this.stations[1].pos.clone(), icon: "🚄", visible: () => false });
@@ -279,7 +296,104 @@ export class Train {
     G.audio.whoosh(1.4, 200, 1400, 0.2);
   }
 
+  toggleSalon(on = !this.salon) {
+    this.salon = on;
+    this.salonIn.visible = on;
+    for (const o of this.salonHide) o.visible = !on;
+    if (this.salonBtn) this.salonBtn.textContent = on ? "🚄 Vue extérieure" : "🛋 Wagon-salon";
+    if (on) bus.emit("toast", { text: "🛋 Wagon-salon : canapés de velours, restaurant et bar — le paysage défile. (V : vue extérieure)" });
+    return on ? "Bienvenue dans le wagon-salon, Majesté." : "Vue extérieure.";
+  }
+
+  /** caméra assise dans le salon : on regarde par la fenêtre, puis vers le bar */
+  private salonCam(dt: number) {
+    const c = this.cars[2];
+    c.updateMatrixWorld();
+    const ph = (this.camT * 0.05) % 2;
+    const window = ph < 1.2;
+    const eye = c.localToWorld(window ? new THREE.Vector3(0.6, 2.1, -6.1) : new THREE.Vector3(0.2, 2.2, -8.5));
+    const sway = Math.sin(this.camT * 0.3) * 1.5;
+    const tgt = c.localToWorld(window ? new THREE.Vector3(-6, 2.3, -6.1 + sway) : new THREE.Vector3(-0.3, 1.8, 9));
+    G.camera.position.copy(eye);
+    G.camera.lookAt(tgt);
+    void dt;
+  }
+
+  private buildSalon(c: THREE.Group) {
+    const g = this.salonIn;
+    g.visible = false;
+    c.add(g);
+    const L = CAR - 5;
+    const cream = new THREE.MeshStandardMaterial({ color: 0xf1e6d0, roughness: 0.7, side: THREE.DoubleSide });
+    const wood = new THREE.MeshStandardMaterial({ color: 0x5a2e1a, roughness: 0.45, metalness: 0.1 });
+    const carpet = new THREE.MeshStandardMaterial({ color: 0x6a0f1c, roughness: 0.95 });
+    const velvet = new THREE.MeshStandardMaterial({ color: 0x8a1020, roughness: 0.75 });
+    const goldM = new THREE.MeshStandardMaterial({ color: 0xe0b44a, metalness: 1, roughness: 0.25 });
+    const glow = new THREE.MeshStandardMaterial({ color: 0xfff0c8, emissive: 0xffd890, emissiveIntensity: 2 });
+    const cloth = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
+    const box = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number) => {
+      const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+      o.position.set(x, y, z);
+      g.add(o);
+      return o;
+    };
+    box(3.5, 0.1, L, carpet, 0, 0.9, 0);
+    for (const sx of [-1, 1]) {
+      box(0.08, 1.3, L, wood, sx * 1.75, 1.55, 0); // soubassement en bois
+      box(0.08, 0.7, L, cream, sx * 1.75, 3.55, 0); // au-dessus des fenêtres
+      box(0.12, 0.06, L, goldM, sx * 1.7, 2.2, 0);
+      for (let z = -L / 2 + 1; z <= L / 2 - 1; z += 3.4) box(0.12, 1.0, 0.18, wood, sx * 1.74, 2.7, z); // montants
+    }
+    box(3.5, 0.08, L, cream, 0, 3.9, 0);
+    for (const z of [-L / 2, L / 2]) box(3.5, 3.0, 0.1, wood, 0, 2.4, z);
+    // lustres
+    for (let z = -L / 2 + 2.5; z < L / 2; z += 4.2) {
+      box(0.5, 0.05, 0.5, goldM, 0, 3.84, z);
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), glow);
+      b.position.set(0, 3.6, z);
+      g.add(b);
+    }
+    // salon : canapés de velours face à face, table basse
+    for (const z of [-8, -4.2]) {
+      for (const sx of [-1, 1]) {
+        box(0.9, 0.45, 2.2, velvet, sx * 1.15, 1.18, z);
+        box(0.25, 0.75, 2.2, velvet, sx * 1.6, 1.6, z);
+      }
+      box(0.9, 0.06, 1.2, wood, 0, 1.35, z);
+      box(0.1, 0.4, 0.1, goldM, 0, 1.15, z);
+    }
+    // restaurant : tables nappées, chaises, bougies
+    for (const z of [0.5, 3.6]) {
+      for (const sx of [-1, 1]) {
+        box(1.2, 0.06, 1.1, cloth, sx * 1.0, 1.65, z);
+        box(0.08, 0.7, 0.08, goldM, sx * 1.0, 1.3, z);
+        for (const dz of [-0.85, 0.85]) {
+          box(0.55, 0.08, 0.5, velvet, sx * 1.0, 1.4, z + dz);
+          box(0.55, 0.7, 0.08, velvet, sx * 1.0, 1.8, z + dz + Math.sign(dz) * 0.25);
+        }
+        const cand = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), glow);
+        cand.position.set(sx * 1.0, 1.82, z);
+        g.add(cand);
+      }
+    }
+    // bar au fond, avec bouteilles et tabourets
+    box(3.0, 1.1, 0.6, wood, 0, 1.5, L / 2 - 1.8);
+    box(3.1, 0.06, 0.7, goldM, 0, 2.08, L / 2 - 1.8);
+    box(3.0, 0.06, 0.3, wood, 0, 2.9, L / 2 - 0.3);
+    const bottleCols = [0x2a6a3a, 0x8a3a1a, 0x3a5a9a, 0xd8b25a, 0x6a1a4a];
+    for (let i = 0; i < 12; i++) {
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.32, 8), new THREE.MeshStandardMaterial({ color: bottleCols[i % 5], roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.85 }));
+      b.position.set(-1.3 + i * 0.24, 3.1, L / 2 - 0.3);
+      g.add(b);
+    }
+    for (const sx of [-0.9, 0, 0.9]) {
+      box(0.4, 0.06, 0.4, velvet, sx, 1.75, L / 2 - 2.7);
+      box(0.06, 0.8, 0.06, goldM, sx, 1.35, L / 2 - 2.7);
+    }
+  }
+
   private arrive() {
+    this.toggleSalon(false);
     const to = this.ride!.to;
     this.ride = null;
     this.hud.hidden = true;
@@ -328,11 +442,15 @@ export class Train {
       const a = Math.sin(this.camT * 0.12);
       const want = head.position.clone().addScaledVector(fwd, -40 - 20 * a).addScaledVector(side, 22 * Math.cos(this.camT * 0.12)).add(new THREE.Vector3(0, 10, 0));
       this.camPos.lerp(want, 1 - Math.exp(-dt * 3));
-      G.camera.position.copy(this.camPos);
-      G.camera.lookAt(head.position.clone().addScaledVector(fwd, 30));
+      if (!this.salon) {
+        G.camera.position.copy(this.camPos);
+        G.camera.lookAt(head.position.clone().addScaledVector(fwd, 30));
+      }
       G.player.position.copy(head.position);
       const kmh = Math.round(this.v * 3.6);
-      this.hud.innerHTML = `🚄 <b>Train royal</b> · ${kmh} km/h · ➜ ${this.ride.to.name} <small>${Math.max(0, Math.round(left))} m</small>`;
+      if (G.input.hit("KeyV")) this.toggleSalon();
+      if (this.salon) this.salonCam(dt);
+      this.info.innerHTML = `🚄 <b>Train royal</b> · ${kmh} km/h · ➜ ${this.ride.to.name} <small>${Math.max(0, Math.round(left))} m</small>`;
       return;
     }
     // sans passager : navette automatique entre les terminus

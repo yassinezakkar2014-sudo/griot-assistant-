@@ -33,6 +33,27 @@ function clause(raw: string): Intent | null {
   if (/\b(diagnostic|diagnostique|diag|teste ton (cerveau|moteur|ia)|teste l ia|pourquoi tu (ne )?reponds pas)\b/.test(t)) return { action: "diag" };
   if (/^(aide|help|ayuda|que peux.tu faire|what can you do|commandes)\b/.test(t)) return { action: "help" };
   if (/\b(sauvegard\w*|save|guardar)\b/.test(t) && !/projet/.test(t)) return { action: "save" };
+  // --- majordome, journal, prof, traducteur ---
+  if (/\b(traducteur|interprete|mode traduction|mode interprete)\b/.test(t)) {
+    if (/\b(arrete|stop|desactiv\w*|coupe|quitte|enleve|fin)\b/.test(t)) return { action: "translator", target: "off" };
+    return { action: "translator", target: t };
+  }
+  if (/\b(organise ma journee|mon planning|ma journee|majordome|mon programme|mon agenda|agenda|mes rappels|mes taches)\b/.test(t)) return { action: "butler", target: /\b(lis|dis|quel|c est quoi|annonce)\b/.test(t) ? "say" : "day" };
+  if (/\b(journal intime|mon journal|journal secret|cher journal)\b/.test(t)) return { action: "butler", target: "journal" };
+  if (/\b(prof|professeur|revisions?|reviser|quiz|interro|aide aux devoirs)\b/.test(t) && !/\b(armure|vaisseau)\b/.test(t))
+    return { action: "prof", target: /\b(maths?|calcul|tables?)\b/.test(t) ? "maths" : /\b(anglais|english)\b/.test(t) ? "anglais" : /\b(francais|grammaire|conjugaison|orthographe)\b/.test(t) ? "francais" : "menu" };
+  // --- éclipse, wingsuit, forêt, mini sous-marin, courses spéciales, wagon-salon ---
+  if (/\beclipse\b/.test(t)) return { action: "eclipse", target: /\b(arrete|stop|fin|coupe)\b/.test(t) ? "off" : "on" };
+  if (/\b(classement|leaderboard|meilleurs temps|mes records)\b/.test(t)) return { action: "race", target: "board" };
+  if (/\b(course|descente|parcours)\b.*\b(wingsuit|wing suit|planeur|chute libre)\b/.test(t)) return { action: "race", target: "planeur" };
+  if (/\b(course|circuit|parcours)\b.*\b(sous.marine?|abysses|sous l eau)\b|\bcircuit des abysses\b/.test(t)) return { action: "race", target: "abysses" };
+  if (/\b(wingsuit|wing suit|combinaison volante|chute libre|saute du palais|saut du palais|saute depuis le palais)\b/.test(t))
+    return { action: "wingsuit", target: /\b(palais|remparts|forteresse)\b/.test(t) ? "palace" : /\b(arrete|stop|atterri\w*|enleve)\b/.test(t) ? "off" : "on" };
+  if (/\b(foret des lucioles|foret lumineuse|foret magique|foret geante|foret enchantee|arbres geants|lucioles|cabanes? perchees?|foret bioluminescente)\b/.test(t)) return { action: "teleport", target: "forest" };
+  if (/\b(palais sous.?marin|palais jumeau)\b/.test(t)) return { action: "teleport", target: "twin" };
+  if (/\b(mini sous.marin|mon sous.marin|sous.marin perso\w*|petit sous.marin|pilote\w* (le |un |mon )?sous.marin|conduire (le |un )?sous.marin)\b/.test(t))
+    return { action: "minisub", target: /\b(sors|sortir|quitte|descends|arrete)\b/.test(t) ? "off" : "on" };
+  if (/\b(wagon.salon|wagon.restaurant|salon du train|bar du train)\b/.test(t)) return { action: "train_salon" };
   // --- loisirs : météo, feux d'artifice, trésor, parc, yacht, courses, visite ---
   if (/\b(feux? d artifice|fireworks?)\b/.test(t)) return { action: "fireworks" };
   if (/\b(meteo|pluie|pleu\w*|neige|neiger|orage|eclairs?|aurores? (boreales?)?|beau temps|il fait beau|arrete la pluie|arrete la neige)\b/.test(t) && !/\b(armure|vaisseau)\b/.test(t)) {
@@ -248,6 +269,9 @@ function clause(raw: string): Intent | null {
 
 /** Découpe « prépare le vaisseau et ouvre le garage » en plusieurs intentions. */
 export function parseCommands(text: string): Intent[] {
+  // rappel avec une heure : on garde la phrase entière (« rappelle-moi d'acheter du pain et du lait à 18h »)
+  const n = normalize(text);
+  if (/\b(rappelle.moi|rappel|n oublie pas|ajoute .*(planning|agenda|journee))\b/.test(n) && /\d{1,2}\s*(h|heures?|:)/.test(n)) return [{ action: "remind", target: text }];
   const parts = normalize(text).split(/\s*(?:,? et puis |,? puis |,? ensuite |,? et | then | and | y luego | y )\s*/);
   const out: Intent[] = [];
   for (const p of parts) {

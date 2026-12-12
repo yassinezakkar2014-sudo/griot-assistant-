@@ -1369,7 +1369,7 @@ export class GrandPalace {
   /** la nuit, les fenêtres s'allument et la façade brille */
   private updateNight() {
     const h = G.env.hour;
-    const night = h < 6 || h > 19.5 ? 1 : h < 7 ? 7 - h : h > 18.5 ? h - 18.5 : 0;
+    const night = Math.max(h < 6 || h > 19.5 ? 1 : h < 7 ? 7 - h : h > 18.5 ? h - 18.5 : 0, (G as any).eclipseLevel ?? 0);
     if (this.winM) this.winM.emissiveIntensity = night * 0.55;
     for (const n of this.nightMats) n.m.emissiveIntensity = n.day + (n.night - n.day) * night;
   }

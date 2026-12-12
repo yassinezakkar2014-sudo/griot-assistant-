@@ -83,6 +83,8 @@ export class Desert {
   private seq: string[] = [];
   private secretDoor: { m: THREE.Mesh; body: { enabled: boolean }; open: number } | null = null;
   private treasureTaken = false;
+  private stepT = 0;
+  private sangOnce = false;
   private t = 0;
 
   build() {
@@ -607,6 +609,23 @@ export class Desert {
     } else if (pl.speedMul === 0.3) pl.speedMul = 1;
     // tempête de sable (dans le désert, de temps en temps)
     const desert = this.inDesert(p) && !this.inside;
+    // DUNES QUI CHANTENT : chaque pas sur le sable joue une note (gamme pentatonique), plus grave en descente
+    if (desert && G.mode === "foot" && pl.onGround && !pl.flying) {
+      const sp = Math.hypot(pl.velocity.x, pl.velocity.z);
+      this.stepT -= dt * sp;
+      if (sp > 1 && this.stepT <= 0) {
+        this.stepT = 2.2;
+        const scale = [220, 247.5, 277.2, 330, 370.6, 440, 495, 554.4];
+        const k = Math.abs(Math.floor(p.x / 3) + Math.floor(p.z / 3) * 3) % scale.length;
+        const f = scale[k] * (pl.velocity.y < -0.5 ? 0.5 : 1);
+        G.audio.tone(f, 0.7, "sine", 0.045, f * 0.98);
+        G.audio.tone(f * 1.5, 0.5, "triangle", 0.015);
+        if (!this.sangOnce) {
+          this.sangOnce = true;
+          bus.emit("toast", { text: "🎶 Les dunes chantent sous vos pas… chaque chemin joue sa propre mélodie." });
+        }
+      }
+    }
     this.stormTimer -= dt;
     if (desert && this.stormTimer <= 0) this.sandstorm(this.stormTarget === 0);
     const want = desert ? this.stormTarget : 0;

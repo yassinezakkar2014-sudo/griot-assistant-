@@ -38,6 +38,8 @@ export class Player {
   }
   /** pouvoir de vol actif (ailes, cape, jet-pack) */
   flying = false;
+  /** wingsuit : la vitesse horizontale est pilotée par le vol plané (flight.ts) */
+  wingsuit = false;
   /** sol glissant (lac gelé) */
   slippery = false;
   /** identité secrète : pseudo caché aux autres joueurs, masque sur les yeux */
@@ -170,11 +172,13 @@ export class Player {
     const maxSpeed = (run ? 8.5 : 4.6) * this.speedMul * (this.superSpeed ? (run ? 14 : 7) : 1) * (this.flying ? (run ? 9 : 4.5) : 1);
     // glace : on glisse (faible adhérence) ; en vol : contrôle aérien souple
     const accel = this.flying ? 3.5 : this.onGround ? (this.slippery ? 1.2 : this.superSpeed ? 9 : 14) : this.superSpeed ? 3 : 4;
-    this.velocity.x = damp(this.velocity.x, wish.x * maxSpeed, accel, dt);
-    this.velocity.z = damp(this.velocity.z, wish.z * maxSpeed, accel, dt);
+    if (!this.wingsuit) {
+      this.velocity.x = damp(this.velocity.x, wish.x * maxSpeed, accel, dt);
+      this.velocity.z = damp(this.velocity.z, wish.z * maxSpeed, accel, dt);
+    }
 
     if (this.onGround) this.airJumps = 1;
-    if (inp.hit("Space", "TouchJump")) {
+    if (inp.hit("Space", "TouchJump") && !this.wingsuit) {
       if (this.onGround) {
         this.velocity.y = 8 * this.jumpMul;
         this.onGround = false;

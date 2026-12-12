@@ -33,7 +33,7 @@ export const COUNTRIES: CountryDef[] = [
   { id: "jadea", name: "Jadéa", x: 11500, z: 8200, r: 2500, style: "jade", base: 8, hills: 120, ground: [0.2, 0.46, 0.28], desc: "collines de jade, tours à toits étagés" },
   { id: "oceane", name: "Océane", x: -9800, z: -8500, r: 2100, style: "ocean", base: 5, hills: 30, ground: [0.62, 0.7, 0.42], desc: "archipel aux maisons blanches et toits bleus" },
   { id: "vulkara", name: "Vulkara", x: -10500, z: 5200, r: 2200, style: "volcano", base: 9, hills: 90, ground: [0.17, 0.14, 0.14], desc: "terre de basalte, volcan et rivières de lave" },
-  { id: "sylvanie", name: "Sylvanie", x: 2500, z: -11000, r: 2600, style: "forest", base: 8, hills: 110, ground: [0.1, 0.34, 0.12], desc: "forêt d'arbres géants et cabanes perchées" },
+  { id: "sylvanie", name: "Sylvanie", x: 2500, z: -11000, r: 2600, style: "forest", base: 8, hills: 110, ground: [0.1, 0.34, 0.12], desc: "forêt d'arbres géants et cabanes perchées", keep: [[700, 400, 430]] },
   { id: "kemetia", name: "Kemetia", x: 12500, z: -500, r: 2000, style: "pyramid", base: 7, hills: 40, ground: [0.86, 0.72, 0.44], desc: "sables d'or et grandes pyramides" },
   { id: "cristallis", name: "Cristallis", x: -11800, z: -1200, r: 2000, style: "crystal", base: 6, hills: 50, ground: [0.6, 0.62, 0.72], desc: "cité de cristal lumineuse" },
   { id: "ambrelune", name: "Ambrelune", x: 4500, z: 12000, r: 2200, style: "redhills", base: 8, hills: 140, ground: [0.56, 0.27, 0.16], desc: "collines rouges et villages en terre cuite" },
