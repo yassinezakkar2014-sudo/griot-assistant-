@@ -1610,8 +1610,9 @@ export class GrandPalace {
     const cam = G.camera.position;
     // le palais se voit de loin (c'est le plus grand bâtiment du royaume) ; les étages intérieurs seulement de près
     const dist = Math.hypot(cam.x - GRAND.x, cam.z - GRAND.z);
-    this.root.visible = dist < 14000;
-    this.domain.visible = dist < 9000;
+    // en vol, le palais reste visible partout ; au sol, seulement à portée de vue (allège l'iPad)
+    this.root.visible = dist < (G.mobile ? 5000 : 9000) || this.root.position.y > 1;
+    this.domain.visible = dist < (G.mobile ? 3500 : 6000);
     this.updateSweep(dt);
     this.updateNight();
     this.updateCrystal();

@@ -249,7 +249,7 @@ function hologram() {
   }
   ring.classList.add("has-holo");
   ring.appendChild(canvas);
-  renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+  renderer.setPixelRatio(Math.min(1.5, devicePixelRatio || 1));
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
   cam.position.set(0, 0.15, 6.2);
@@ -320,7 +320,7 @@ function hologram() {
   let lastRGB = "";
   const loop = (ms: number) => {
     requestAnimationFrame(loop);
-    if (ms - last < 30) return;
+    if (ms - last < 40) return;
     last = ms;
     if (loader.classList.contains("gone") || document.body.classList.contains("aisam") || document.hidden || canvas.offsetParent === null) return;
     const t = ms / 1000;
