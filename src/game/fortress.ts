@@ -152,6 +152,22 @@ export class Fortress {
     return "Allumage des réacteurs… Le Palais Impérial décolle avec ses remparts ! Vous en prenez les commandes.";
   }
 
+  /** le joueur saute du palais volant en wingsuit ; le palais rentre seul se poser */
+  private jumped = false;
+  jump() {
+    if (this.state !== "flying") return "Le palais doit d'abord voler (« fais décoller le palais »).";
+    const c = V3(GRAND.x + this.pos.x, GRAND.y + this.pos.y, GRAND.z + this.pos.z);
+    this.land();
+    this.jumped = true;
+    G.mode = "foot";
+    const side = this.yaw + Math.PI / 2;
+    G.player.teleport(V3(c.x + Math.sin(side) * 330, c.y - 30, c.z + Math.cos(side) * 330), side + Math.PI);
+    G.flight.setKind("wingsuit");
+    G.flight.toggle(true);
+    bus.emit("mode");
+    return "Saut depuis les remparts ! Wingsuit déployée — le palais rentre seul se poser.";
+  }
+
   land() {
     if (this.state !== "flying") return this.state === "ground" ? "Le palais est déjà posé." : "La manœuvre est déjà en cours.";
     this.state = "landing";
@@ -237,13 +253,17 @@ export class Fortress {
         this.disabled = [];
         this.state = "ground";
         bus.emit("shake", 0.8);
-        G.mode = this.returnMode;
-        G.player.teleport(G.grand.front.clone(), 0);
+        if (!this.jumped) {
+          G.mode = this.returnMode;
+          G.player.teleport(G.grand.front.clone(), 0);
+        }
+        this.jumped = false;
         bus.emit("toast", { text: "🏰 Le Palais Impérial s'est reposé à sa place." });
         return;
       }
     }
     this.apply();
+    if (this.jumped) return;
     // caméra : derrière et au-dessus du palais
     const cy = this.yaw + this.camYaw;
     const c = V3(GRAND.x + this.pos.x, GRAND.y + this.pos.y, GRAND.z + this.pos.z);

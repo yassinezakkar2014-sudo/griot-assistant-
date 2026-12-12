@@ -5,6 +5,7 @@ import { G, bus, clamp, damp } from "../core";
 import { mat } from "../world/materials";
 import { routePaths } from "../world/expansion";
 import { ZONES, SEA } from "../world/terrain";
+import { ATLANTIS } from "./underwater";
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const groundY = (x: number, z: number, from = 3000) => G.physics.ground(x, from, z, 4000).y;
@@ -490,6 +491,24 @@ export class Races {
       { id: "ciel", name: "Anneaux du ciel (Royal Talon)", pts: sky, radius: 30, modes: ["ship"] },
       { id: "mer", name: "Régate royale (méga-yacht)", pts: sea, radius: 380, modes: ["boat"] }
     ];
+    // descente en wingsuit : de 560 m au-dessus de la côte jusqu'au ras des vagues
+    const glide: THREE.Vector3[] = [];
+    for (let k = 0; k < 10; k++) {
+      const u = k / 9;
+      const x = -900 + (-3400 + 900) * u + Math.sin(u * Math.PI * 3) * 260,
+        z = 1800 + (-300 - 1800) * u;
+      glide.push(V3(x, Math.max(560 - u * 520, Math.max(SEA, groundY(x, z)) + 35), z));
+    }
+    // circuit des abysses en mini sous-marin, autour d'Atlantis
+    const deep: THREE.Vector3[] = [];
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI * 2;
+      deep.push(V3(ATLANTIS.x + Math.cos(a) * 430, -12 - (k % 3) * 9, ATLANTIS.z + Math.sin(a) * 430));
+    }
+    this.courses.push(
+      { id: "planeur", name: "Descente royale en wingsuit", pts: glide, radius: 26, modes: ["foot"] },
+      { id: "abysses", name: "Circuit des abysses (mini sous-marin)", pts: deep, radius: 14, modes: ["sub"] }
+    );
     G.scene.add(this.group);
     this.hud = document.createElement("div");
     this.hud.className = "race-hud";
@@ -508,6 +527,31 @@ export class Races {
     this.stop();
     if (id === "ciel" && G.mode !== "ship") return "Montez d'abord dans le Royal Talon, puis dites « course aérienne ».";
     if (id === "mer" && G.mode !== "boat") return "Prenez d'abord la barre du méga-yacht (dites « yacht »), puis « régate ».";
+    if (id === "planeur") {
+      if (G.mode !== "foot") return "La descente en wingsuit se lance à pied.";
+      const a = c.pts[0],
+        b = c.pts[1];
+      const dir = b.clone().sub(a).setY(0).normalize();
+      const yaw = Math.atan2(-dir.x, -dir.z);
+      G.player.teleport(a.clone().addScaledVector(dir, -160).add(V3(0, 40, 0)), yaw);
+      G.flight.setKind("wingsuit");
+      if (G.flight.active) G.flight.toggle(false);
+      G.flight.toggle(true);
+    }
+    if (id === "abysses") {
+      const sub = (G as any).minisub;
+      if ((G.mode as string) !== "sub") {
+        if (G.mode !== "foot") return "Descendez d'abord du véhicule.";
+        sub.board();
+      }
+      const a = c.pts[0],
+        b = c.pts[1];
+      sub.root.position.copy(a.clone().addScaledVector(b.clone().sub(a).normalize(), -40));
+      sub.yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z));
+      sub.speed = 0;
+      sub.snap = true;
+      bus.emit("fade");
+    }
     if (id === "route" && G.mode === "foot") G.player.teleport(V3(0, groundY(0, 360) + 0.3, 360), Math.PI);
     if (id === "route" && G.mode === "car" && G.cars.active) {
       const car = G.cars.active;
@@ -531,6 +575,18 @@ export class Races {
     return `🏁 ${c.name} : ${c.pts.length} anneaux. Partez !${best ? ` Record : ${best.toFixed(1)} s.` : ""}`;
   }
 
+  /** classement : les 5 meilleurs temps de chaque course */
+  board(): string {
+    const top = store.get<Record<string, number[]>>("griot-races-top", {});
+    const recs = store.get<Record<string, number>>("griot-races", {});
+    const medal = ["🥇", "🥈", "🥉", "4.", "5."];
+    const lines = this.courses.map((c) => {
+      const t = top[c.id]?.length ? top[c.id] : recs[c.id] ? [recs[c.id]] : [];
+      return `**${c.name}** : ${t.length ? t.map((v, i) => `${medal[i]} ${v.toFixed(1)} s`).join(" · ") : "pas encore de temps"}`;
+    });
+    return `🏆 **Classement des courses royales**\n\n${lines.join("\n\n")}\n\nDites « course wingsuit », « course sous-marine », « course », « course aérienne » ou « régate ».`;
+  }
+
   stop() {
     for (const r of this.rings) {
       this.group.remove(r);
@@ -545,9 +601,9 @@ export class Races {
     const r = this.run;
     if (!r) return;
     r.t += dt;
-    const p = G.mode === "ship" ? G.ship.root.position : G.mode === "car" && G.cars.active ? G.cars.active.pos : G.mode === "boat" ? G.yacht.root.position : G.player.position;
+    const p = (G.mode as string) === "sub" ? (G as any).minisub.root.position : G.mode === "ship" ? G.ship.root.position : G.mode === "car" && G.cars.active ? G.cars.active.pos : G.mode === "boat" ? G.yacht.root.position : G.player.position;
     const target = r.c.pts[r.i];
-    if (p.distanceTo(target) < r.c.radius * (G.mode === "ship" ? 1.2 : 1.6)) {
+    if (p.distanceTo(target) < r.c.radius * (G.mode === "ship" ? 1.2 : r.c.id === "planeur" ? 1.15 : 1.6)) {
       (this.rings[r.i].material as THREE.MeshStandardMaterial).emissive.setHex(0x3bff7a);
       this.rings[r.i].visible = false;
       r.i++;
@@ -555,12 +611,17 @@ export class Races {
       if (r.i >= r.c.pts.length) {
         const recs = store.get<Record<string, number>>("griot-races", {});
         const rec = !recs[r.c.id] || r.t < recs[r.c.id];
+        const top = store.get<Record<string, number[]>>("griot-races-top", {});
+        top[r.c.id] = [...(top[r.c.id] ?? []), r.t].sort((a, b) => a - b).slice(0, 5);
+        store.set("griot-races-top", top);
+        const rank = top[r.c.id].indexOf(r.t) + 1;
         if (rec) {
           recs[r.c.id] = r.t;
           store.set("griot-races", recs);
           G.fireworks?.show(14);
         }
-        bus.emit("toast", { text: `🏁 Arrivée ! ${r.c.name} en ${r.t.toFixed(1)} s${rec ? " — 🏆 NOUVEAU RECORD !" : ` (record : ${recs[r.c.id].toFixed(1)} s)`}` });
+        bus.emit("toast", { text: `🏁 Arrivée ! ${r.c.name} en ${r.t.toFixed(1)} s${rec ? " — 🏆 NOUVEAU RECORD !" : ` (record : ${recs[r.c.id].toFixed(1)} s)`}${rank ? ` · ${rank}ᵉ du classement` : ""}` });
+        if (rank === 1) G.economy?.add?.(50, "Record de course");
         this.stop();
         return;
       }

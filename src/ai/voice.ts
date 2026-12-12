@@ -30,6 +30,8 @@ export interface VoiceSettings {
 type SR = any;
 
 export class Voice {
+  /** mode interprète : GRIOT parle dans cette langue */
+  langOverride: string | null = null;
   settings: VoiceSettings = { lang: "fr-FR", speak: true, neural: true, neuralVoice: "onyx", rate: 1, continuous: false, wakeWord: false };
   serverTTS = false;
   serverSTT = false;
@@ -422,8 +424,9 @@ export class Voice {
     return new Promise<void>((resolve) => {
       if (!("speechSynthesis" in window)) return resolve();
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = this.settings.lang;
-      const v = this.pickVoice(this.settings.lang);
+      const lang = this.langOverride ?? this.settings.lang;
+      u.lang = lang;
+      const v = this.langOverride ? this.voicesFor(lang)[0] : this.pickVoice(lang);
       if (v) u.voice = v;
       // intonation expressive selon la ponctuation
       // débit et hauteur naturels (les voix premium sont déjà expressives)

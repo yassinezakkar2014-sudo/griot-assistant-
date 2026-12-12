@@ -93,6 +93,7 @@ export function placeFromText(t: string): Place | null {
   if (/citadelle|palais (de la |sur la )?montagne|montagne royale|ancien palais imperial/.test(n)) return PLACES.find((p) => p.id === "citadel") ?? null;
   if (/avenue imperiale/.test(n)) return PLACES.find((p) => p.id === "imperial-avenue") ?? null;
   if (/palais sous.?marin|sous.?marin.*palais|palais jumeau/.test(n)) return PLACES.find((p) => p.id === "twin") ?? null;
+  if (/foret (des lucioles|lumineuse|magique|geante|enchantee)|lucioles/.test(n)) return PLACES.find((p) => p.id === "forest") ?? null;
   if (/tour imperiale|belvedere/.test(n)) return PLACES.find((p) => p.id === "imperial-tower") ?? null;
   if (/imperial|grand palais|mon nouveau palais/.test(n)) return PLACES.find((p) => p.id === "imperial") ?? null;
   if (/\bmall\b|centre commercial|boutique|magasin|shopping/.test(n)) return PLACES.find((p) => p.id === "mall") ?? null;
@@ -496,8 +497,61 @@ export async function runAction(action: string, target?: string | null): Promise
       G.player.emote(id);
       return ({ wave: "Coucou !", dance: "Que la fête commence !", clap: "Bravo !", bow: "Votre Majesté salue.", victory: "Victoire !", salute: "Garde à vous !", flex: "Quelle force !", laugh: "Ha ha ha !" } as Record<string, string>)[id] ?? "Emote !";
     }
+    case "butler": {
+      const b = (G as any).butler;
+      if (!b) return "Le majordome n'est pas prêt.";
+      if (target === "say") return b.summary();
+      bus.emit("ui:butler", target === "journal" ? "journal" : "day");
+      return target === "journal" ? "Votre journal secret. Il s'ouvre avec votre visage." : `${b.summary()} Voici votre journée.`;
+    }
+    case "remind":
+      return (G as any).butler?.parseReminder(String(target ?? "")) ?? "Dites par exemple « rappelle-moi de faire mes devoirs à 17h30 ».";
+    case "prof": {
+      const b = (G as any).butler;
+      const sub = String(target ?? "menu");
+      if (sub === "menu") bus.emit("ui:butler", "prof");
+      else b.startQuiz(sub);
+      return sub === "menu" ? "Le professeur GRIOT est prêt : maths, français ou anglais ?" : `Quiz de ${sub} : 10 questions, 5 pièces par bonne réponse. C'est parti !`;
+    }
+    case "translator": {
+      const b = (G as any).butler;
+      const t = String(target ?? "");
+      if (t === "off") return b.setTranslate(null);
+      const code = b.constructor.langFrom(t);
+      if (!code) {
+        bus.emit("ui:butler", "trad");
+        return "Dans quelle langue dois-je traduire ? Anglais, espagnol, arabe, allemand, italien, portugais, chinois, japonais ou swahili.";
+      }
+      return b.setTranslate(code);
+    }
+    case "eclipse":
+      return (G as any).eclipse.start(target !== "off");
+    case "wingsuit": {
+      const n = String(target ?? "on");
+      if (n === "palace") return (G as any).fortress.jump();
+      if (n === "off") return G.flight.toggle(false), "Wingsuit retirée.";
+      if (G.mode !== "foot") return "La wingsuit se lance à pied.";
+      G.flight.setKind("wingsuit");
+      if (G.flight.active) G.flight.toggle(false);
+      G.flight.toggle(true);
+      return "Largage à 450 mètres ! Piquez pour accélérer, cabrez-vous pour ralentir, Y pour ouvrir le parachute.";
+    }
+    case "minisub": {
+      const sub = (G as any).minisub;
+      if (target === "off") return sub.leave();
+      if ((G.mode as string) !== "sub" && G.player.position.distanceTo(sub.root.position) > 60) {
+        if (G.mode !== "foot") return "Descendez d'abord du véhicule.";
+        G.player.teleport(new THREE.Vector3(-1980.5, 4.7, 482), Math.PI);
+      }
+      return sub.board();
+    }
+    case "train_salon": {
+      if (!G.train.ride) return "Le wagon-salon se visite pendant un trajet : dites « prends le train pour Zuria », puis « wagon-salon ».";
+      return G.train.toggleSalon();
+    }
     case "race": {
       const n = String(target ?? "route");
+      if (n === "board") return G.races.board();
       if (n === "stop") {
         G.races.stop();
         return "Course abandonnée.";

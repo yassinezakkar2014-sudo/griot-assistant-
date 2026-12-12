@@ -3,10 +3,12 @@
 // · X : tonneau (acrobatie) · menu : looping. Pose « super-héros » à l'horizontale en vol rapide.
 import * as THREE from "three";
 import { G, bus, damp } from "../core";
+import { SEA } from "../world/terrain";
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-export type FlyKind = "ailes" | "cape" | "jetpack";
-const NAMES: Record<FlyKind, string> = { ailes: "🪽 Ailes d'ange", cape: "🦸 Cape royale", jetpack: "🚀 Jet-pack turbo" };
+const clampN = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
+export type FlyKind = "ailes" | "cape" | "jetpack" | "wingsuit";
+const NAMES: Record<FlyKind, string> = { ailes: "🪽 Ailes d'ange", cape: "🦸 Cape royale", jetpack: "🚀 Jet-pack turbo", wingsuit: "🪂 Wingsuit royale" };
 
 export class FlightPowers {
   kind: FlyKind = "ailes";
@@ -18,6 +20,9 @@ export class FlightPowers {
   private trail!: THREE.Points;
   private trailI = 0;
   private roll = 0;
+  glideSpeed = 26;
+  /** parachute ouvert : descente lente jusqu'au sol */
+  private chute: THREE.Mesh | null = null;
   private loop = 0;
   private t = 0;
 
@@ -65,6 +70,28 @@ export class FlightPowers {
       const clasp = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.006, 6, 12), new THREE.MeshStandardMaterial({ color: 0xd8b25a, metalness: 1, roughness: 0.2 }));
       clasp.position.set(0, 0.55, -0.12);
       this.gear.add(clasp);
+    } else if (this.kind === "wingsuit") {
+      // toile tendue entre les bras et les jambes (aile delta), rouge et or
+      const cloth = new THREE.MeshStandardMaterial({ color: 0xb3121f, roughness: 0.55, side: THREE.DoubleSide, emissive: 0x220000 });
+      const gold = new THREE.MeshStandardMaterial({ color: 0xd8b25a, metalness: 1, roughness: 0.25, side: THREE.DoubleSide });
+      for (const sx of [-1, 1]) {
+        const sh = new THREE.Shape();
+        sh.moveTo(0, 0.5);
+        sh.lineTo(sx * 0.78, 0.42);
+        sh.lineTo(sx * 0.2, -0.75);
+        sh.lineTo(0, -0.7);
+        const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), cloth);
+        m.rotation.x = Math.PI / 2;
+        m.position.set(0, 0.2, 0.02);
+        m.rotation.x = 0;
+        this.gear.add(m);
+        const edge = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.025, 0.025), gold);
+        edge.position.set(sx * 0.39, 0.66, 0.02);
+        edge.rotation.z = sx * -0.1;
+        this.gear.add(edge);
+      }
+      const tail = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-0.18, -0.3), new THREE.Vector2(0.18, -0.3), new THREE.Vector2(0, -1.25)])), cloth);
+      this.gear.add(tail);
     } else {
       const metal = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, metalness: 0.9, roughness: 0.25 });
       const pack = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.3, 0.1), new THREE.MeshStandardMaterial({ color: 0x1a1d24, metalness: 0.6, roughness: 0.3 }));
@@ -86,7 +113,7 @@ export class FlightPowers {
     this.kind = k;
     this.makeGear();
     this.gear.visible = true;
-    bus.emit("toast", { text: `${NAMES[k]} équipé — Y : décoller / atterrir · Espace / C : monter / descendre · Maj : vitesse · X : tonneau` });
+    if (k !== "wingsuit") bus.emit("toast", { text: `${NAMES[k]} équipé — Y : décoller / atterrir · Espace / C : monter / descendre · Maj : vitesse · X : tonneau` });
   }
 
   toggle(on = !this.active) {
@@ -94,12 +121,34 @@ export class FlightPowers {
     this.active = on;
     G.player.flying = on;
     this.gear.visible = on || this.gear.visible;
+    if (on && this.kind === "wingsuit") {
+      this.glideSpeed = 26;
+      const p = G.player.position;
+      const ground = Math.max(G.physics.terrain(p.x, p.z), -2);
+      if (p.y - ground < 120) {
+        // largage en altitude : on part de 450 m au-dessus du sol
+        G.player.teleport(new THREE.Vector3(p.x, ground + 450, p.z));
+        bus.emit("fade");
+      }
+      G.player.onGround = false;
+      G.player.velocity.set(-Math.sin(G.player.yaw) * 20, -2, -Math.cos(G.player.yaw) * 20);
+      G.audio.whoosh(1.2, 200, 1600, 0.16);
+      bus.emit("toast", { text: "🪂 Wingsuit ! Avancer : piquer (plus vite) · Reculer : se cabrer (ralentir) · Gauche / droite : virer · Y : ouvrir le parachute" });
+      G.player.wingsuit = true;
+      G.player.flying = true;
+      this.gear.visible = true;
+      return;
+    }
+    G.player.wingsuit = false;
     if (on) {
       G.player.velocity.y = 9;
       G.player.onGround = false;
       G.audio.whoosh(0.8, 300, 1800, 0.12);
       bus.emit("toast", { text: `${NAMES[this.kind]} — tu voles ! Espace : monter · C : descendre · Maj : vitesse · X : tonneau · Y : atterrir` });
     } else {
+      this.closeChute();
+      if (this.kind === "wingsuit") this.gear.visible = false;
+      G.player.wingsuit = false;
       G.player.gravityMul = 1;
       G.player.body.hips.rotation.x = 0;
       G.player.body.root.rotation.z = 0;
@@ -117,7 +166,10 @@ export class FlightPowers {
     this.t += dt;
     const pl = G.player;
     const inp = G.input;
-    if (G.mode === "foot" && inp.hit("KeyY")) this.toggle();
+    if (G.mode === "foot" && inp.hit("KeyY")) {
+      if (this.active && this.kind === "wingsuit" && !this.chute) this.openChute();
+      else this.toggle();
+    }
     if (this.active && G.mode !== "foot") this.toggle(false);
     if (!this.active) {
       // ailes / cape repliées quand on marche
@@ -127,6 +179,7 @@ export class FlightPowers {
       return;
     }
     if (inp.hit("KeyX")) this.barrelRoll();
+    if (this.kind === "wingsuit") return this.glide(dt);
     pl.gravityMul = 0;
     const up = inp.down("Space", "TouchJump") ? 1 : inp.down("KeyC", "TouchDown") ? -1 : 0;
     const fast = inp.down("ShiftLeft", "ShiftRight", "TouchRun");
@@ -173,6 +226,60 @@ export class FlightPowers {
       a.needsUpdate = true;
       (this.trail.material as THREE.PointsMaterial).color.setHex(this.kind === "jetpack" ? 0x6ad8ff : this.kind === "cape" ? 0xff8a8a : 0xffffff);
     }
+  }
+
+  /** vol plané : la vitesse vient de la pente (piquer accélère, se cabrer ralentit) */
+  private glide(dt: number) {
+    const pl = G.player;
+    const inp = G.input;
+    pl.gravityMul = 0;
+    if (pl.onGround || pl.position.y < SEA + 0.6) {
+      this.closeChute();
+      this.toggle(false);
+      return bus.emit("toast", { text: this.glideSpeed > 30 ? "🪂 Atterrissage roulé-boulé… quelle descente !" : "🪂 Atterrissage parfait, Majesté." });
+    }
+    const pitch = clampN(inp.axis(["KeyS", "ArrowDown"], ["KeyW", "ArrowUp"]) - inp.touchMove.y, -1, 1); // +1 piquer
+    const turn = clampN(inp.axis(["KeyA", "ArrowLeft"], ["KeyD", "ArrowRight"]) + inp.touchMove.x, -1, 1);
+    pl.yaw -= turn * dt * 1.1;
+    let sink: number;
+    if (this.chute) {
+      this.glideSpeed = damp(this.glideSpeed, 7, 2, dt);
+      sink = 4.5;
+      this.chute.scale.setScalar(Math.min(1, this.chute.scale.x + dt * 2));
+    } else {
+      // énergie : piquer accélère, se cabrer échange la vitesse contre de la portance
+      this.glideSpeed = clampN(this.glideSpeed + (pitch * 14 - 2 + (this.glideSpeed < 22 ? 4 : 0)) * dt, 14, 62);
+      sink = 7 + pitch * 9 - (pitch < 0 ? -pitch * Math.max(0, this.glideSpeed - 20) * 0.35 : 0);
+    }
+    const fx = -Math.sin(pl.yaw),
+      fz = -Math.cos(pl.yaw);
+    pl.velocity.x = damp(pl.velocity.x, fx * this.glideSpeed, 3, dt);
+    pl.velocity.z = damp(pl.velocity.z, fz * this.glideSpeed, 3, dt);
+    pl.velocity.y = damp(pl.velocity.y, -sink, 2, dt);
+    // posture : à plat ventre, inclinée dans les virages
+    pl.body.hips.rotation.x = damp(pl.body.hips.rotation.x, this.chute ? 0 : -1.35 - pitch * 0.25, 4, dt);
+    pl.body.root.rotation.z = damp(pl.body.root.rotation.z, this.chute ? 0 : turn * 0.6, 4, dt);
+    // vent : sifflement selon la vitesse
+    if (Math.random() < dt * 2) G.audio.whoosh(0.5, 300 + this.glideSpeed * 15, 900 + this.glideSpeed * 30, 0.02 + this.glideSpeed / 2500);
+  }
+
+  private openChute() {
+    const c = new THREE.Mesh(
+      new THREE.SphereGeometry(3.2, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2.6),
+      new THREE.MeshStandardMaterial({ color: 0xb3121f, side: THREE.DoubleSide, roughness: 0.6, emissive: 0x200000 })
+    );
+    c.scale.setScalar(0.05);
+    c.position.set(0, 5.5, 0);
+    G.player.body.root.add(c);
+    this.chute = c;
+    G.audio.whoosh(0.6, 800, 200, 0.2);
+    bus.emit("toast", { text: "🪂 Parachute ouvert : descente en douceur." });
+  }
+  private closeChute() {
+    if (!this.chute) return;
+    this.chute.removeFromParent();
+    this.chute.geometry.dispose();
+    this.chute = null;
   }
 
   private animCape(strength: number) {
