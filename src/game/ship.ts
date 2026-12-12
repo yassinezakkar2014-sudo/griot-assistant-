@@ -28,6 +28,8 @@ export interface ShipOptions {
   trim?: number;
   /** couleur des réacteurs */
   flame?: number;
+  /** Royal Talon TITAN : version géante (pas de rampe ni de cabine) */
+  titan?: boolean;
 }
 
 /** Plateforme d'atterrissage géante, dans la cour nord du palais. */
@@ -201,14 +203,14 @@ export class Ship {
     this.body = G.physics.addDynamic(hullBox, "ship");
 
     G.interact.add({
-      id: this.opts.small ? "ship-" + normalize(this.name).replace(/\s+/g, "-") : "ship",
+      id: this.opts.small || this.opts.titan ? "ship-" + normalize(this.name).replace(/\s+/g, "-") : "ship",
       pos: () => this.root.position.clone().add(new THREE.Vector3(-5.6 * this.S, -this.GEAR + 1, -2.5 * this.S).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw)),
       radius: 9,
       enabled: () => G.mode === "foot" && !this.friendHere,
       label: () => `Monter à bord : ${this.name}`,
       action: () => this.board()
     });
-    if (!this.opts.small) this.buildRamp();
+    if (!this.opts.small && !this.opts.titan) this.buildRamp();
   }
 
   // ---------------------------------------------------------------- rampe arrière → cabine habitable

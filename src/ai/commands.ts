@@ -42,6 +42,12 @@ function clause(raw: string): Intent | null {
   if (/\b(journal intime|mon journal|journal secret|cher journal)\b/.test(t)) return { action: "butler", target: "journal" };
   if (/\b(prof|professeur|revisions?|reviser|quiz|interro|aide aux devoirs)\b/.test(t) && !/\b(armure|vaisseau)\b/.test(t))
     return { action: "prof", target: /\b(maths?|calcul|tables?)\b/.test(t) ? "maths" : /\b(anglais|english)\b/.test(t) ? "anglais" : /\b(francais|grammaire|conjugaison|orthographe)\b/.test(t) ? "francais" : "menu" };
+  // --- cataclysmes, Titan, pilote de ligne ---
+  if (/\b(meteor\w*|asteroide|comete)\b/.test(t)) return { action: "meteor" };
+  if (/\b(tsunami|raz de maree|vague geante|vague gelee)\b/.test(t)) return { action: "tsunami" };
+  if (/\b(titan|talon geant|vaisseau geant|grand royal talon|royal talon (tres )?grand|plus grand vaisseau)\b/.test(t)) return { action: "board_ship", target: "titan" };
+  if (/\b(pilote\w*|conduire|commandes? de|je conduis)\b.*\b(avion|airbus|boeing|jet prive|avion de ligne)\b|\bcommandant de bord\b/.test(t))
+    return { action: "pilot_plane", target: /\b(quitte|descends|arrete|sors)\b/.test(t) ? "off" : t };
   // --- éclipse, wingsuit, forêt, mini sous-marin, courses spéciales, wagon-salon ---
   if (/\beclipse\b/.test(t)) return { action: "eclipse", target: /\b(arrete|stop|fin|coupe)\b/.test(t) ? "off" : "on" };
   if (/\b(classement|leaderboard|meilleurs temps|mes records)\b/.test(t)) return { action: "race", target: "board" };
