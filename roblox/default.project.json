@@ -10,12 +10,18 @@
     "ServerScriptService": {
       "AisamWorld": {
         "$path": "src/server/AisamWorld.server.luau"
+      },
+      "RoyalTalon": {
+        "$path": "src/server/RoyalTalon.server.luau"
       }
     },
     "StarterPlayer": {
       "StarterPlayerScripts": {
         "AisamClient": {
           "$path": "src/client/AisamClient.client.luau"
+        },
+        "RoyalTalonClient": {
+          "$path": "src/client/RoyalTalon.client.luau"
         }
       }
     },

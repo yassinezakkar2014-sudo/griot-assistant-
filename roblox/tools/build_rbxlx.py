@@ -66,8 +66,8 @@ xml = (
     # Technology 4 = Future (éclairage le plus réaliste)
     + service("Lighting", props='<token name="Technology">4</token>')
     + service("ReplicatedStorage")
-    + service("ServerScriptService", script("Script", "AisamWorld", "src/server/AisamWorld.server.luau"))
-    + service("StarterPlayer", service("StarterPlayerScripts", script("LocalScript", "AisamClient", "src/client/AisamClient.client.luau")))
+    + service("ServerScriptService", script("Script", "AisamWorld", "src/server/AisamWorld.server.luau") + script("Script", "RoyalTalon", "src/server/RoyalTalon.server.luau"))
+    + service("StarterPlayer", service("StarterPlayerScripts", script("LocalScript", "AisamClient", "src/client/AisamClient.client.luau") + script("LocalScript", "RoyalTalonClient", "src/client/RoyalTalon.client.luau")))
     + "</roblox>"
 )
 out = ROOT / "AISAM.rbxlx"
