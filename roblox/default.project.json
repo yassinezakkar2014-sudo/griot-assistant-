@@ -2,8 +2,27 @@
   "name": "AISAM",
   "tree": {
     "$className": "DataModel",
-    "Lighting": { "$properties": { "Technology": "Future" } },
-    "ServerScriptService": { "AisamWorld": { "$path": "src/server/AisamWorld.server.luau" } },
-    "StarterPlayer": { "StarterPlayerScripts": { "AisamClient": { "$path": "src/client/AisamClient.client.luau" } } }
+    "Lighting": {
+      "$properties": {
+        "Technology": "Future"
+      }
+    },
+    "ServerScriptService": {
+      "AisamWorld": {
+        "$path": "src/server/AisamWorld.server.luau"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "AisamClient": {
+          "$path": "src/client/AisamClient.client.luau"
+        }
+      }
+    },
+    "ReplicatedFirst": {
+      "AisamChargement": {
+        "$path": "src/first/AisamChargement.client.luau"
+      }
+    }
   }
 }

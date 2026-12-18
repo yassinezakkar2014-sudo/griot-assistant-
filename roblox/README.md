@@ -8,6 +8,8 @@ Version Roblox d'AISAM, prête à ouvrir dans **Roblox Studio** (gratuit, Mac et
 - ❄️ **Royaume de Givre** (à l'est) : château de glace, lac gelé glissant, pingouins, traîneau à huskies, aurore boréale, chalets
 - 🪽 **Vol** : ailes, cape ou jet-pack · tonneau · traînée lumineuse
 - 🍂 **Saisons** : printemps, été, automne, hiver (neige, feuilles, pétales), toutes les 6 minutes
+- 🎵 **Écran de chargement avec musique d'attente** pendant que le royaume se construit
+- 🎡 **Zone Loisirs** (à l'ouest, bouton rose au point d'apparition) : terrain vide + trampoline d'exemple
 - 💰 Pièces d'or (+10 par minute) pour la boutique et le restaurant
 
 ## Touches
@@ -18,6 +20,17 @@ Version Roblox d'AISAM, prête à ouvrir dans **Roblox Studio** (gratuit, Mac et
 | Vitesse | Maj | L3 | — |
 | Tonneau | X | X | bouton 🌀 |
 | Entrer / interagir | E | X (invite) | toucher l'invite |
+
+## 🎡 Ajouter tes loisirs
+Dans Studio, panneau **Explorer → Workspace → Loisirs** : tout ce que tu mets dans ce dossier
+(sur le « Terrain de loisirs ») est sauvegardé avec le jeu. Pour un trampoline de plus :
+sélectionne *Trampoline*, **Ctrl/Cmd + D** pour le dupliquer, puis déplace-le.
+Toolbox (Boîte à outils) → Modèles : toboggans, manèges, piscines gratuits à glisser dans le dossier.
+
+## 🎵 Changer la musique d'attente
+Explorer → **ReplicatedFirst → AisamChargement**, ligne `local MUSIQUE_ID = ""` :
+colle l'ID d'une musique gratuite de la Toolbox (onglet Audio, clic droit → Copier l'ID).
+Vide = boîte à musique intégrée.
 
 ## Publier sur Roblox
 1. Installer Roblox Studio : https://create.roblox.com

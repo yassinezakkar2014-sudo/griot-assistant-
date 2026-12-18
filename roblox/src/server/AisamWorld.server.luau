@@ -811,4 +811,35 @@ Players.PlayerAdded:Connect(function(player)
 	end)
 end)
 
+
+----------------------------------------------------------------------------------------------
+-- ZONE LOISIRS (à l'ouest) : le dossier Workspace › Loisirs se modifie directement dans Studio
+----------------------------------------------------------------------------------------------
+local loisirs = workspace:FindFirstChild("Loisirs")
+if loisirs then
+	local panneau = loisirs:FindFirstChild("Panneau")
+	if panneau and panneau:IsA("BasePart") then
+		local bb = Instance.new("BillboardGui")
+		bb.Size = UDim2.fromOffset(260, 60)
+		bb.StudsOffset = Vector3.new(0, 6, 0)
+		bb.MaxDistance = 400
+		bb.Parent = panneau
+		local t = Instance.new("TextLabel")
+		t.Size = UDim2.fromScale(1, 1)
+		t.BackgroundTransparency = 1
+		t.Text = "🎡 Zone Loisirs"
+		t.TextScaled = true
+		t.Font = Enum.Font.GothamBlack
+		t.TextColor3 = Color3.fromRGB(255, 205, 90)
+		t.TextStrokeTransparency = 0.3
+		t.Parent = bb
+	end
+	-- invite au point d'apparition pour y aller directement
+	local go = part(WORLD, { Size = Vector3.new(4, 4, 1), CFrame = CFrame.new(10, 2.5, 150), Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 120, 200) })
+	prompt(go, "Y aller", "🎡 Zone Loisirs", function(pl)
+		tpTo(pl, CFrame.new(-420, 4, 60))
+	end)
+end
+
+workspace:SetAttribute("AisamPret", true)
 print("[AISAM] Monde construit : palais, ville, intérieurs, Royaume de Givre, saisons.")
