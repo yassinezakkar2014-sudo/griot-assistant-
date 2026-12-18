@@ -1,4 +1,194 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX0001"><Properties><string name="Name">Workspace</string></Properties></Item><Item class="Lighting" referent="RBX0002"><Properties><string name="Name">Lighting</string><token name="Technology">4</token></Properties></Item><Item class="ReplicatedStorage" referent="RBX0003"><Properties><string name="Name">ReplicatedStorage</string></Properties></Item><Item class="ServerScriptService" referent="RBX0005"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX0004"><Properties><string name="Name">AisamWorld</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- AISAM pour Roblox — construit tout le monde au lancement du serveur :
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX0006"><Properties><string name="Name">Workspace</string></Properties><Item class="Folder" referent="RBX0005"><Properties><string name="Name">Loisirs</string></Properties><Item class="Part" referent="RBX0001"><Properties><string name="Name">Terrain de loisirs</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-420</X><Y>0.25</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4284525136</Color3uint8><token name="Material">1280</token><Vector3 name="size"><X>180</X><Y>0.5</Y><Z>180</Z></Vector3><token name="shape">1</token><token name="TopSurface">0</token><token name="BottomSurface">0</token></Properties></Item><Item class="Part" referent="RBX0002"><Properties><string name="Name">Panneau</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-420</X><Y>5</Y><Z>85</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4286074930</Color3uint8><token name="Material">512</token><Vector3 name="size"><X>10</X><Y>10</Y><Z>1</Z></Vector3><token name="shape">1</token><token name="TopSurface">0</token><token name="BottomSurface">0</token></Properties></Item><Item class="Part" referent="RBX0004"><Properties><string name="Name">Trampoline</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-400</X><Y>1</Y><Z>40</Z><R00>0</R00><R01>-1</R01><R02>0</R02><R10>1</R10><R11>0</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4294924990</Color3uint8><token name="Material">288</token><Vector3 name="size"><X>1</X><Y>16</Y><Z>16</Z></Vector3><token name="shape">2</token><token name="TopSurface">0</token><token name="BottomSurface">0</token></Properties><Item class="Script" referent="RBX0003"><Properties><string name="Name">Trampoline</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Exemple de loisir : trampoline. Copie-colle ce modèle pour créer les tiens !
+local pad = script.Parent
+local FORCE = 110
+local cooldown = {}
+pad.Touched:Connect(function(hit)
+	local ch = hit.Parent
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	local root = ch and ch:FindFirstChild("HumanoidRootPart")
+	if not hum or not root or cooldown[ch] then return end
+	cooldown[ch] = true
+	local v = root.AssemblyLinearVelocity
+	root.AssemblyLinearVelocity = Vector3.new(v.X, FORCE, v.Z)
+	task.wait(0.4)
+	cooldown[ch] = nil
+end)
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="ReplicatedFirst" referent="RBX0008"><Properties><string name="Name">ReplicatedFirst</string></Properties><Item class="LocalScript" referent="RBX0007"><Properties><string name="Name">AisamChargement</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- AISAM pour Roblox — écran de chargement + MUSIQUE D'ATTENTE
+-- Tourne en premier (ReplicatedFirst) pendant que le serveur construit le royaume.
+--
+-- 🎵 Pour mettre TA musique : dans Roblox Studio, ouvre la Toolbox (Boîte à outils) → Audio,
+-- choisis une musique gratuite, clic droit → « Copier l'ID de l'élément », puis colle le numéro
+-- ci-dessous (ex. "1234567890"). Laisse vide pour la boîte à musique intégrée.
+local MUSIQUE_ID = ""
+local VOLUME = 0.5
+
+local Players = game:GetService("Players")
+local ReplicatedFirst = game:GetService("ReplicatedFirst")
+local TweenService = game:GetService("TweenService")
+local SoundService = game:GetService("SoundService")
+
+ReplicatedFirst:RemoveDefaultLoadingScreen()
+local player = Players.LocalPlayer
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "AisamChargement"
+gui.IgnoreGuiInset = true
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 100
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local bg = Instance.new("Frame")
+bg.Size = UDim2.fromScale(1, 1)
+bg.BackgroundColor3 = Color3.fromRGB(10, 14, 30)
+bg.BorderSizePixel = 0
+bg.Parent = gui
+local grad = Instance.new("UIGradient")
+grad.Color = ColorSequence.new(Color3.fromRGB(18, 30, 70), Color3.fromRGB(8, 10, 22))
+grad.Rotation = 90
+grad.Parent = bg
+
+local function label(text, size, y, font, color)
+	local t = Instance.new("TextLabel")
+	t.AnchorPoint = Vector2.new(0.5, 0.5)
+	t.Position = UDim2.fromScale(0.5, y)
+	t.Size = UDim2.new(0.9, 0, 0, size + 12)
+	t.BackgroundTransparency = 1
+	t.Text = text
+	t.TextSize = size
+	t.Font = font
+	t.TextColor3 = color
+	t.TextWrapped = true
+	t.Parent = bg
+	return t
+end
+
+local GOLD = Color3.fromRGB(255, 205, 90)
+local crown = label("👑", 64, 0.32, Enum.Font.GothamBold, GOLD)
+label("ROYAUME AISAM", 40, 0.44, Enum.Font.GothamBlack, GOLD)
+local status = label("Le royaume se construit…", 18, 0.53, Enum.Font.GothamMedium, Color3.fromRGB(210, 220, 240))
+local note = label("🎵", 22, 0.62, Enum.Font.GothamBold, Color3.fromRGB(150, 220, 255))
+
+-- barre de progression (indicative)
+local barBg = Instance.new("Frame")
+barBg.AnchorPoint = Vector2.new(0.5, 0.5)
+barBg.Position = UDim2.fromScale(0.5, 0.58)
+barBg.Size = UDim2.fromOffset(280, 8)
+barBg.BackgroundColor3 = Color3.fromRGB(40, 50, 80)
+barBg.BorderSizePixel = 0
+barBg.Parent = bg
+local bar = Instance.new("Frame")
+bar.Size = UDim2.fromScale(0, 1)
+bar.BackgroundColor3 = GOLD
+bar.BorderSizePixel = 0
+bar.Parent = barBg
+for _, f in ipairs({ barBg, bar }) do
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(1, 0)
+	c.Parent = f
+end
+
+local TIPS = {
+	"Astuce : appuie sur Y pour voler 🪽",
+	"Astuce : les portes lumineuses mènent à des intérieurs 🚪",
+	"Astuce : le Royaume de Givre est à l'est ❄️",
+	"Astuce : la Zone Loisirs est à l'ouest 🎡",
+	"Astuce : tu gagnes 10 pièces d'or par minute 💰",
+}
+
+----------------------------------------------------------------------------------------------
+-- MUSIQUE D'ATTENTE
+----------------------------------------------------------------------------------------------
+local playing = true
+local music = nil
+
+if MUSIQUE_ID ~= "" then
+	music = Instance.new("Sound")
+	music.Name = "MusiqueAttente"
+	music.SoundId = "rbxassetid://" .. MUSIQUE_ID
+	music.Looped = true
+	music.Volume = VOLUME
+	music.Parent = SoundService
+	music:Play()
+else
+	-- Boîte à musique intégrée : une petite mélodie originale jouée note par note
+	-- avec un son fourni par Roblox (rien à télécharger).
+	local notes = {}
+	for i = 1, 6 do
+		local s = Instance.new("Sound")
+		s.SoundId = "rbxasset://sounds/electronicpingshort.wav"
+		s.Volume = VOLUME * 0.6
+		s.Parent = SoundService
+		notes[i] = s
+	end
+	-- demi-tons par rapport à la note de base (gamme pentatonique), 0 = silence
+	local MELODIE = {
+		12, 16, 19, 24, 19, 16, 14, 0,
+		12, 14, 16, 19, 16, 14, 12, 0,
+		9, 12, 16, 21, 19, 16, 14, 12,
+		14, 16, 19, 16, 14, 12, 7, 0,
+	}
+	local BASSE = { 0, 0, 5, 7 }
+	local voice = 0
+	local function jouer(semi, vol)
+		voice = voice % #notes + 1
+		local s = notes[voice]
+		s.PlaybackSpeed = 0.5 * 2 ^ (semi / 12)
+		s.Volume = vol
+		s.TimePosition = 0
+		s:Play()
+	end
+	task.spawn(function()
+		local step = 0
+		while playing do
+			local semi = MELODIE[step % #MELODIE + 1]
+			if semi ~= 0 then jouer(semi, VOLUME * 0.55) end
+			if step % 8 == 0 then jouer(BASSE[math.floor(step / 8) % #BASSE + 1], VOLUME * 0.35) end
+			step = step + 1
+			task.wait(0.28)
+		end
+	end)
+end
+
+----------------------------------------------------------------------------------------------
+-- attente du monde
+----------------------------------------------------------------------------------------------
+local t0 = os.clock()
+local tipIndex = 0
+while true do
+	local ready = workspace:GetAttribute("AisamPret") == true and game:IsLoaded()
+	local elapsed = os.clock() - t0
+	if ready or elapsed > 90 then break end
+	bar.Size = UDim2.fromScale(math.min(0.95, elapsed / 25), 1)
+	crown.Rotation = math.sin(elapsed * 2) * 8
+	note.Text = (math.floor(elapsed * 2) % 2 == 0) and "🎵" or "🎶"
+	local idx = math.floor(elapsed / 4) % #TIPS + 1
+	if idx ~= tipIndex then
+		tipIndex = idx
+		status.Text = TIPS[idx]
+	end
+	task.wait(0.05)
+end
+
+status.Text = "Bienvenue dans le royaume ✨"
+bar.Size = UDim2.fromScale(1, 1)
+task.wait(1.2)
+
+-- fondu de l'écran et de la musique
+local info = TweenInfo.new(1.5)
+TweenService:Create(bg, info, { BackgroundTransparency = 1 }):Play()
+for _, d in ipairs(bg:GetDescendants()) do
+	if d:IsA("TextLabel") then
+		TweenService:Create(d, info, { TextTransparency = 1 }):Play()
+	elseif d:IsA("Frame") then
+		TweenService:Create(d, info, { BackgroundTransparency = 1 }):Play()
+	end
+end
+if music then TweenService:Create(music, TweenInfo.new(3), { Volume = 0 }):Play() end
+task.wait(3)
+playing = false
+if music then music:Stop() end
+gui:Destroy()
+]]></ProtectedString></Properties></Item></Item><Item class="Lighting" referent="RBX0009"><Properties><string name="Name">Lighting</string><token name="Technology">4</token></Properties></Item><Item class="ReplicatedStorage" referent="RBX0010"><Properties><string name="Name">ReplicatedStorage</string></Properties></Item><Item class="ServerScriptService" referent="RBX0012"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX0011"><Properties><string name="Name">AisamWorld</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- AISAM pour Roblox — construit tout le monde au lancement du serveur :
 -- palais impérial, jardins, ville avec portes (intérieurs), Royaume de Givre (château de glace,
 -- lac gelé glissant, pingouins, traîneau à huskies, aurore boréale), saisons, pièces d'or,
 -- équipements de vol (ailes, cape, jet-pack). Contenu original.
@@ -811,8 +1001,39 @@ Players.PlayerAdded:Connect(function(player)
 	end)
 end)
 
+
+----------------------------------------------------------------------------------------------
+-- ZONE LOISIRS (à l'ouest) : le dossier Workspace › Loisirs se modifie directement dans Studio
+----------------------------------------------------------------------------------------------
+local loisirs = workspace:FindFirstChild("Loisirs")
+if loisirs then
+	local panneau = loisirs:FindFirstChild("Panneau")
+	if panneau and panneau:IsA("BasePart") then
+		local bb = Instance.new("BillboardGui")
+		bb.Size = UDim2.fromOffset(260, 60)
+		bb.StudsOffset = Vector3.new(0, 6, 0)
+		bb.MaxDistance = 400
+		bb.Parent = panneau
+		local t = Instance.new("TextLabel")
+		t.Size = UDim2.fromScale(1, 1)
+		t.BackgroundTransparency = 1
+		t.Text = "🎡 Zone Loisirs"
+		t.TextScaled = true
+		t.Font = Enum.Font.GothamBlack
+		t.TextColor3 = Color3.fromRGB(255, 205, 90)
+		t.TextStrokeTransparency = 0.3
+		t.Parent = bb
+	end
+	-- invite au point d'apparition pour y aller directement
+	local go = part(WORLD, { Size = Vector3.new(4, 4, 1), CFrame = CFrame.new(10, 2.5, 150), Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 120, 200) })
+	prompt(go, "Y aller", "🎡 Zone Loisirs", function(pl)
+		tpTo(pl, CFrame.new(-420, 4, 60))
+	end)
+end
+
+workspace:SetAttribute("AisamPret", true)
 print("[AISAM] Monde construit : palais, ville, intérieurs, Royaume de Givre, saisons.")
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX0008"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0007"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0006"><Properties><string name="Name">AisamClient</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- AISAM pour Roblox — côté joueur : vol (ailes / cape / jet-pack), acrobaties, effets de saison
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX0015"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0014"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0013"><Properties><string name="Name">AisamClient</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- AISAM pour Roblox — côté joueur : vol (ailes / cape / jet-pack), acrobaties, effets de saison
 -- (neige, feuilles, pétales), boutons à l'écran (ordinateur, téléphone, manette).
 -- Y : voler · Espace / C : monter / descendre · Maj : vitesse · X : tonneau
 -- Manette : Y voler · R2 / L2 monter / descendre · L3 vitesse · X tonneau
