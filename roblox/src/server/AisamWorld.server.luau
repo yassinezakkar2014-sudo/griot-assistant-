@@ -112,6 +112,37 @@ local cc = Instance.new("ColorCorrectionEffect")
 cc.Saturation = 0.12
 cc.Contrast = 0.08
 cc.Parent = Lighting
+Lighting.ShadowSoftness = 0.15
+Lighting.ExposureCompensation = 0.1
+local dof = Instance.new("DepthOfFieldEffect")
+dof.FarIntensity = 0.12
+dof.FocusDistance = 120
+dof.InFocusRadius = 200
+dof.NearIntensity = 0
+dof.Parent = Lighting
+-- vrais nuages volumétriques
+local clouds = Instance.new("Clouds")
+clouds.Cover = 0.55
+clouds.Density = 0.7
+clouds.Color = Color3.fromRGB(245, 247, 252)
+clouds.Parent = workspace.Terrain
+-- océan réaliste (reflets, vagues, transparence)
+Terrain.WaterColor = Color3.fromRGB(22, 92, 130)
+Terrain.WaterReflectance = 1
+Terrain.WaterTransparency = 0.35
+Terrain.WaterWaveSize = 0.18
+Terrain.WaterWaveSpeed = 12
+-- herbe animée par le vent
+Terrain.Decoration = true
+-- cycle jour / nuit continu (une journée = 24 minutes)
+task.spawn(function()
+	while true do
+		task.wait(1)
+		Lighting.ClockTime = (Lighting.ClockTime + 1 / 60) % 24
+		local night = Lighting.ClockTime < 6.2 or Lighting.ClockTime > 18.3
+		clouds.Color = night and Color3.fromRGB(70, 78, 96) or Color3.fromRGB(245, 247, 252)
+	end
+end)
 
 ----------------------------------------------------------------------------------------------
 -- terrain : plaine du royaume + neige du Royaume de Givre + océan

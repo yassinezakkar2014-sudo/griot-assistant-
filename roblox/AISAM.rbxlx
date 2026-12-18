@@ -92,6 +92,7 @@ local TIPS = {
 	"Astuce : les portes lumineuses mènent à des intérieurs 🚪",
 	"Astuce : le Royaume de Givre est à l'est ❄️",
 	"Astuce : la Zone Loisirs est à l'ouest 🎡",
+	"Astuce : le Royal Talon t'attend derrière le palais 🛸",
 	"Astuce : tu gagnes 10 pièces d'or par minute 💰",
 }
 
@@ -188,7 +189,7 @@ task.wait(3)
 playing = false
 if music then music:Stop() end
 gui:Destroy()
-]]></ProtectedString></Properties></Item></Item><Item class="Lighting" referent="RBX0009"><Properties><string name="Name">Lighting</string><token name="Technology">4</token></Properties></Item><Item class="ReplicatedStorage" referent="RBX0010"><Properties><string name="Name">ReplicatedStorage</string></Properties></Item><Item class="ServerScriptService" referent="RBX0012"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX0011"><Properties><string name="Name">AisamWorld</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- AISAM pour Roblox — construit tout le monde au lancement du serveur :
+]]></ProtectedString></Properties></Item></Item><Item class="Lighting" referent="RBX0009"><Properties><string name="Name">Lighting</string><token name="Technology">4</token></Properties></Item><Item class="ReplicatedStorage" referent="RBX0010"><Properties><string name="Name">ReplicatedStorage</string></Properties></Item><Item class="ServerScriptService" referent="RBX0013"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX0011"><Properties><string name="Name">AisamWorld</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- AISAM pour Roblox — construit tout le monde au lancement du serveur :
 -- palais impérial, jardins, ville avec portes (intérieurs), Royaume de Givre (château de glace,
 -- lac gelé glissant, pingouins, traîneau à huskies, aurore boréale), saisons, pièces d'or,
 -- équipements de vol (ailes, cape, jet-pack). Contenu original.
@@ -302,6 +303,37 @@ local cc = Instance.new("ColorCorrectionEffect")
 cc.Saturation = 0.12
 cc.Contrast = 0.08
 cc.Parent = Lighting
+Lighting.ShadowSoftness = 0.15
+Lighting.ExposureCompensation = 0.1
+local dof = Instance.new("DepthOfFieldEffect")
+dof.FarIntensity = 0.12
+dof.FocusDistance = 120
+dof.InFocusRadius = 200
+dof.NearIntensity = 0
+dof.Parent = Lighting
+-- vrais nuages volumétriques
+local clouds = Instance.new("Clouds")
+clouds.Cover = 0.55
+clouds.Density = 0.7
+clouds.Color = Color3.fromRGB(245, 247, 252)
+clouds.Parent = workspace.Terrain
+-- océan réaliste (reflets, vagues, transparence)
+Terrain.WaterColor = Color3.fromRGB(22, 92, 130)
+Terrain.WaterReflectance = 1
+Terrain.WaterTransparency = 0.35
+Terrain.WaterWaveSize = 0.18
+Terrain.WaterWaveSpeed = 12
+-- herbe animée par le vent
+Terrain.Decoration = true
+-- cycle jour / nuit continu (une journée = 24 minutes)
+task.spawn(function()
+	while true do
+		task.wait(1)
+		Lighting.ClockTime = (Lighting.ClockTime + 1 / 60) % 24
+		local night = Lighting.ClockTime < 6.2 or Lighting.ClockTime > 18.3
+		clouds.Color = night and Color3.fromRGB(70, 78, 96) or Color3.fromRGB(245, 247, 252)
+	end
+end)
 
 ----------------------------------------------------------------------------------------------
 -- terrain : plaine du royaume + neige du Royaume de Givre + océan
@@ -1033,7 +1065,376 @@ end
 
 workspace:SetAttribute("AisamPret", true)
 print("[AISAM] Monde construit : palais, ville, intérieurs, Royaume de Givre, saisons.")
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX0015"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0014"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0013"><Properties><string name="Name">AisamClient</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- AISAM pour Roblox — côté joueur : vol (ailes / cape / jet-pack), acrobaties, effets de saison
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX0012"><Properties><string name="Name">RoyalTalon</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- AISAM pour Roblox — LE ROYAL TALON (même modèle que la version web) :
+-- coque blindée gris acier, pont en plaques, verrière bulle, cellules d'énergie bleues,
+-- plumes métalliques en éventail, crête dorsale, tuyères. Avant = -Z.
+-- Plateforme royale derrière le palais. Pilotage : voir RoyalTalonClient.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local S = 8 -- studs par unité du modèle web (≈ 100 studs de long)
+local PAD = Vector3.new(0, 0, -260)
+local PAD_TOP = 1
+local LIFT = 1.45 * S -- hauteur de l'origine du modèle au-dessus du sol (train sorti)
+
+local HULL = Color3.fromRGB(65, 69, 78)
+local PLATE = Color3.fromRGB(92, 97, 108)
+local DARK = Color3.fromRGB(21, 23, 28)
+local RIB = Color3.fromRGB(154, 160, 170)
+local ACCENT = Color3.fromRGB(63, 200, 255)
+local ENGINE = Color3.fromRGB(42, 157, 255)
+
+local model = Instance.new("Model")
+model.Name = "RoyalTalon"
+
+local function V(x, y, z)
+	return Vector3.new(x * S, y * S, z * S)
+end
+
+local parts = {}
+local function piece(name, size, cf, color, material, opts)
+	opts = opts or {}
+	local p = Instance.new(opts.class or "Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.CanCollide = opts.collide == true
+	p.CastShadow = true
+	if opts.reflect then p.Reflectance = opts.reflect end
+	if opts.transparency then p.Transparency = opts.transparency end
+	if opts.shape then p.Shape = opts.shape end
+	if opts.ellipsoid then
+		local m = Instance.new("SpecialMesh")
+		m.MeshType = Enum.MeshType.Sphere
+		m.Parent = p
+	end
+	p.Parent = model
+	table.insert(parts, p)
+	return p
+end
+local function at(x, y, z, rx, ry, rz)
+	return CFrame.new(V(x, y, z)) * CFrame.Angles(rx or 0, ry or 0, rz or 0)
+end
+local function box(name, sx, sy, sz, cf, color, material, opts)
+	return piece(name, V(sx, sy, sz), cf, color, material, opts)
+end
+
+-- coque principale (ellipsoïde aplati et allongé) — c'est la pièce racine
+local hull = box("Coque", 6.8, 1.9, 12.2, at(0, 0.9, 0), HULL, Enum.Material.Metal, { ellipsoid = true, collide = true, reflect = 0.08 })
+-- pont supérieur en plaques superposées
+box("Pont", 5, 1.5, 8.6, at(0, 1.25, 0.8), PLATE, Enum.Material.Metal, { ellipsoid = true, reflect = 0.1 })
+local lightsList = {}
+for _, s in ipairs({ -1, 1 }) do
+	for k = 0, 3 do
+		box("Plaque", 1.5, 0.12, 1.25, at(s * 1.35, 1.55 - k * 0.04, -0.6 + k * 1.25, 0, 0, s * -0.32), (k % 2 == 1) and PLATE or HULL, Enum.Material.DiamondPlate, { reflect = 0.05 })
+		table.insert(lightsList, box("Feu", 0.5, 0.04, 0.08, at(s * 1.2, 1.66 - k * 0.04, -1.1 + k * 1.25, 0, 0, s * -0.32), ACCENT, Enum.Material.Neon))
+	end
+	-- proue : plaques en coin
+	box("Proue", 1.9, 0.38, 3.2, at(s * 1.35, 0.95, -4.3, 0, s * 0.42, s * 0.12), PLATE, Enum.Material.Metal, { reflect = 0.1 })
+	table.insert(lightsList, box("Feu", 0.06, 0.06, 2.6, at(s * 1.95, 1.18, -4.1, 0, s * 0.42, 0), ACCENT, Enum.Material.Neon))
+end
+box("Nez", 1.4, 0.3, 1.6, at(0, 0.55, -5.3, 0.25, 0, 0), DARK, Enum.Material.Metal)
+
+-- verrière bulle panoramique + bord chromé
+box("Verriere", 2.3, 2.0, 4.1, at(0, 1.6, -2.0), Color3.fromRGB(12, 24, 36), Enum.Material.Glass, { ellipsoid = true, transparency = 0.55, reflect = 0.35 })
+box("BordVerriere", 2.4, 0.08, 4.2, at(0, 1.6, -2.0), RIB, Enum.Material.Metal, { ellipsoid = true, reflect = 0.4 })
+
+-- cellules d'énergie latérales (panneaux bleus électriques) + nervures
+local energy = {}
+for _, s in ipairs({ -1, 1 }) do
+	local ry = s * 0.07
+	box("Caisson", 1.1, 1.15, 6.6, at(s * 3.2, 0.7, -0.7, 0, ry, 0), DARK, Enum.Material.Metal)
+	table.insert(energy, box("Energie", 0.14, 0.8, 6.0, at(s * 3.78, 0.85, -0.75, 0, ry, 0), Color3.fromRGB(30, 120, 255), Enum.Material.Neon))
+	table.insert(energy, box("Energie", 0.12, 0.42, 5.2, at(s * 3.72, 0.12, -0.7, 0, ry, 0), Color3.fromRGB(30, 120, 255), Enum.Material.Neon))
+	for k = 0, 7 do
+		box("Nervure", 0.2, 1.35, 0.08, at(s * 3.82, 0.55, -3.6 + k * 0.82, 0, ry, 0), RIB, Enum.Material.Metal, { reflect = 0.3 })
+	end
+	box("Nervure", 0.22, 0.08, 6.4, at(s * 3.82, 1.27, -0.75, 0, ry, 0), RIB, Enum.Material.Metal, { reflect = 0.3 })
+	box("Nervure", 0.22, 0.08, 6.4, at(s * 3.8, -0.15, -0.75, 0, ry, 0), RIB, Enum.Material.Metal, { reflect = 0.3 })
+end
+
+-- plumes en éventail (deux rangées par côté), de l'extérieur vers l'arrière
+for _, s in ipairs({ -1, 1 }) do
+	local cx, cz = s * 1.1, 1.6
+	for row = 0, 1 do
+		local n = (row == 1) and 13 or 17
+		for i = 0, n - 1 do
+			local th = -0.25 + (i / (n - 1)) * 1.75
+			local d = Vector3.new(s * math.cos(th), 0, math.sin(th))
+			local len = ((row == 1) and 2.0 or 3.1) * (1 - math.abs(i / (n - 1) - 0.45) * 0.35)
+			local r = ((row == 1) and 2.9 or 3.3) + len / 2
+			local pos = V(cx + d.X * r, 1.05 + row * 0.22 + (1 - math.abs(th - 0.6)) * 0.15, cz + d.Z * r)
+			local cf = CFrame.lookAt(pos, pos + d) * CFrame.Angles(0.22 + row * 0.1, 0, 0)
+			piece("Plume", V(0.18, 0.05, len), cf, (row == 1) and HULL or PLATE, Enum.Material.Metal, { reflect = 0.15 })
+		end
+	end
+end
+
+-- crête dorsale de pointes
+for k = 0, 4 do
+	box("Crete", 0.12, 0.12, 1.4 - k * 0.15, at(0, 2.05 + k * 0.02, 1.2 + k * 0.7, -0.4, 0, 0), PLATE, Enum.Material.Metal, { reflect = 0.2 })
+end
+
+-- bloc moteur arrière + tuyères + flammes
+box("BlocMoteur", 2.8, 0.95, 1.4, at(0, 0.85, 5.7), DARK, Enum.Material.Metal)
+local glows, flames = {}, {}
+for _, x in ipairs({ -0.75, 0.75 }) do
+	box("Tuyere", 0.5, 0.96, 0.96, at(x, 0.85, 6.3, 0, math.rad(90), 0), RIB, Enum.Material.Metal, { shape = Enum.PartType.Cylinder, reflect = 0.3 })
+	local g = box("Reacteur", 0.05, 0.72, 0.72, at(x, 0.85, 6.57, 0, math.rad(90), 0), Color3.fromRGB(10, 14, 24), Enum.Material.Neon, { shape = Enum.PartType.Cylinder })
+	local fl = Instance.new("ParticleEmitter")
+	fl.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	fl.EmissionDirection = Enum.NormalId.Left -- vers l'arrière (+Z)
+	fl.Color = ColorSequence.new(Color3.fromRGB(150, 220, 255), Color3.fromRGB(40, 120, 255))
+	fl.LightEmission = 1
+	fl.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 3.5), NumberSequenceKeypoint.new(1, 0.4) })
+	fl.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
+	fl.Lifetime = NumberRange.new(0.25, 0.4)
+	fl.Speed = NumberRange.new(60, 80)
+	fl.Rate = 160
+	fl.SpreadAngle = Vector2.new(4, 4)
+	fl.Enabled = false
+	fl.Parent = g
+	local li = Instance.new("PointLight")
+	li.Color = ENGINE
+	li.Range = 30
+	li.Brightness = 0
+	li.Parent = g
+	table.insert(glows, g)
+	table.insert(flames, { fl, li })
+end
+
+-- train d'atterrissage (3 jambes + patins)
+local gear = {}
+for _, g in ipairs({ { 0, -4.2 }, { -2.4, 2.6 }, { 2.4, 2.6 } }) do
+	table.insert(gear, box("Train", 0.25, 1.3, 0.25, at(g[1], -0.7, g[2]), RIB, Enum.Material.Metal, { shape = Enum.PartType.Block }))
+	table.insert(gear, box("Patin", 0.8, 0.12, 1.1, at(g[1], -1.39, g[2]), DARK, Enum.Material.Metal, { collide = true }))
+end
+
+-- poste de pilotage : siège, console en arc lumineuse
+local seat = Instance.new("VehicleSeat")
+seat.Name = "SiegePilote"
+seat.Size = Vector3.new(4, 1, 4)
+seat.CFrame = CFrame.new(V(0, 1.88, -1.6))
+seat.Color = Color3.fromRGB(21, 22, 27)
+seat.Material = Enum.Material.Fabric
+seat.MaxSpeed = 0
+seat.Torque = 0
+seat.HeadsUpDisplay = false
+seat.CanCollide = false
+seat.Parent = model
+table.insert(parts, seat)
+box("Console", 1.6, 0.18, 0.4, at(0, 2.02, -2.4, -0.3, 0, 0), DARK, Enum.Material.Metal)
+table.insert(lightsList, box("Feu", 1.5, 0.03, 0.05, at(0, 2.12, -2.45, -0.3, 0, 0), ACCENT, Enum.Material.Neon))
+
+-- assemblage : tout soudé à la coque
+model.PrimaryPart = hull
+for _, p in ipairs(parts) do
+	if p ~= hull then
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = hull
+		w.Part1 = p
+		w.Parent = p
+		p.Massless = true
+		p.Anchored = false
+	end
+end
+hull.Anchored = true
+
+-- commandes physiques (pilotées par le client propriétaire)
+local att = Instance.new("Attachment")
+att.Name = "Centre"
+att.Parent = hull
+local lv = Instance.new("LinearVelocity")
+lv.Name = "Vol"
+lv.Attachment0 = att
+lv.RelativeTo = Enum.ActuatorRelativeTo.World
+lv.MaxForce = math.huge
+lv.VectorVelocity = Vector3.zero
+lv.Enabled = false
+lv.Parent = hull
+local ao = Instance.new("AlignOrientation")
+ao.Name = "Assiette"
+ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
+ao.Attachment0 = att
+ao.MaxTorque = math.huge
+ao.Responsiveness = 25
+ao.Enabled = false
+ao.Parent = hull
+
+local parkCF = CFrame.new(PAD + Vector3.new(0, PAD_TOP + LIFT, 0))
+model:PivotTo(parkCF)
+model.Parent = workspace
+
+-- plateforme royale (cercle, anneau lumineux, marquages)
+local padFolder = Instance.new("Folder")
+padFolder.Name = "PlateformeRoyale"
+padFolder.Parent = workspace
+local function padPart(size, cf, color, mat)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = mat
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = padFolder
+	return p
+end
+local Z90 = CFrame.Angles(0, 0, math.rad(90))
+padPart(Vector3.new(1, 150, 150), CFrame.new(PAD + Vector3.new(0, 0.5, 0)) * Z90, Color3.fromRGB(46, 50, 58), Enum.Material.Concrete).Shape = Enum.PartType.Cylinder
+padPart(Vector3.new(1.06, 140, 140), CFrame.new(PAD + Vector3.new(0, 0.5, 0)) * Z90, ACCENT, Enum.Material.Neon).Shape = Enum.PartType.Cylinder
+padPart(Vector3.new(1.12, 136, 136), CFrame.new(PAD + Vector3.new(0, 0.5, 0)) * Z90, Color3.fromRGB(56, 60, 70), Enum.Material.Concrete).Shape = Enum.PartType.Cylinder
+for a = 0, 7 do
+	local ang = a / 8 * math.pi * 2
+	padPart(Vector3.new(3, 0.2, 18), CFrame.new(PAD + Vector3.new(math.cos(ang) * 55, 1.1, math.sin(ang) * 55)) * CFrame.Angles(0, -ang + math.pi / 2, 0), Color3.fromRGB(255, 205, 90), Enum.Material.Neon)
+end
+-- chemin depuis le palais
+padPart(Vector3.new(16, 0.4, 110), CFrame.new(0, 0.2, -130), Color3.fromRGB(235, 232, 225), Enum.Material.Marble)
+
+-- borne d'embarquement
+local borne = padPart(Vector3.new(3, 6, 3), CFrame.new(PAD + Vector3.new(-60, 3.5, 0)), DARK, Enum.Material.Metal)
+local holo = padPart(Vector3.new(2.6, 0.3, 2.6), CFrame.new(PAD + Vector3.new(-60, 6.7, 0)), ACCENT, Enum.Material.Neon)
+holo.CanCollide = false
+
+----------------------------------------------------------------------------------------------
+-- pilotage
+----------------------------------------------------------------------------------------------
+local ev = Instance.new("RemoteEvent")
+ev.Name = "RoyalTalon"
+ev.Parent = RS
+
+local state = { lights = true, gear = true }
+local function setLights(on)
+	state.lights = on
+	for _, p in ipairs(lightsList) do
+		p.Color = on and ACCENT or Color3.fromRGB(10, 14, 20)
+	end
+end
+local function setGear(down)
+	state.gear = down
+	for _, p in ipairs(gear) do
+		p.Transparency = down and 0 or 1
+		p.CanCollide = down and p.Name == "Patin"
+	end
+end
+local function setEngines(on)
+	for _, g in ipairs(glows) do
+		g.Color = on and ENGINE or Color3.fromRGB(10, 14, 24)
+	end
+	for _, f in ipairs(flames) do
+		f[1].Enabled = on
+		f[2].Brightness = on and 4 or 0
+	end
+end
+
+local pilot = nil
+local function board(player)
+	local ch = player.Character
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	if not hum or seat.Occupant then return end
+	ch:PivotTo(seat.CFrame + Vector3.new(0, 3, 0))
+	task.wait(0.1)
+	seat:Sit(hum)
+end
+
+local pr = Instance.new("ProximityPrompt")
+pr.ActionText = "Piloter"
+pr.ObjectText = "🛸 Royal Talon"
+pr.MaxActivationDistance = 16
+pr.RequiresLineOfSight = false
+pr.HoldDuration = 0.3
+pr.Parent = borne
+pr.Triggered:Connect(board)
+
+-- raccourci depuis le point d'apparition
+local go = Instance.new("Part")
+go.Anchored = true
+go.Size = Vector3.new(4, 4, 1)
+go.CFrame = CFrame.new(-10, 2.5, 150)
+go.Material = Enum.Material.Neon
+go.Color = ACCENT
+go.Parent = workspace
+local pr2 = pr:Clone()
+pr2.ActionText = "Y aller"
+pr2.HoldDuration = 0
+pr2.Parent = go
+pr2.Triggered:Connect(function(player)
+	local ch = player.Character
+	if ch then ch:PivotTo(CFrame.new(PAD + Vector3.new(-70, 5, 0))) end
+end)
+
+seat:GetPropertyChangedSignal("Occupant"):Connect(function()
+	local hum = seat.Occupant
+	if hum then
+		local player = Players:GetPlayerFromCharacter(hum.Parent)
+		pilot = player
+		hull.Anchored = false
+		lv.VectorVelocity = Vector3.zero
+		ao.CFrame = hull.CFrame.Rotation
+		lv.Enabled = true
+		ao.Enabled = true
+		if player then
+			pcall(function() hull:SetNetworkOwner(player) end)
+		end
+		setEngines(true)
+	else
+		-- le pilote descend : le vaisseau reste en vol stationnaire (ou posé), le pilote est déposé au sol
+		local who = pilot
+		pilot = nil
+		lv.Enabled = false
+		ao.Enabled = false
+		local cf = hull.CFrame
+		local _, yaw = cf:ToEulerAnglesYXZ()
+		hull.Anchored = true
+		hull.CFrame = CFrame.new(cf.Position) * CFrame.Angles(0, yaw, 0)
+		setEngines(false)
+		if who and who.Character then
+			local side = hull.CFrame * Vector3.new(-6 * S, 0, 0)
+			local params = RaycastParams.new()
+			params.FilterDescendantsInstances = { model, who.Character }
+			params.FilterType = Enum.RaycastFilterType.Exclude
+			local hit = workspace:Raycast(side + Vector3.new(0, 50, 0), Vector3.new(0, -2000, 0), params)
+			local y = hit and hit.Position.Y or 2
+			who.Character:PivotTo(CFrame.new(side.X, y + 4, side.Z))
+		end
+	end
+end)
+
+ev.OnServerEvent:Connect(function(player, what)
+	if player ~= pilot then return end
+	if what == "phares" then
+		setLights(not state.lights)
+	elseif what == "train" then
+		setGear(not state.gear)
+	elseif what == "plateforme" then
+		lv.VectorVelocity = Vector3.zero
+		hull.CFrame = parkCF
+		setGear(true)
+	end
+end)
+
+-- pulsation des cellules d'énergie
+task.spawn(function()
+	local t = 0
+	while true do
+		t = t + 0.1
+		local k = 0.5 + 0.5 * math.sin(t * 2.2)
+		for i, p in ipairs(energy) do
+			local kk = 0.5 + 0.5 * math.sin(t * 2.2 + i)
+			p.Color = Color3.fromRGB(20 + 30 * k, 90 + 60 * kk, 255)
+		end
+		task.wait(0.1)
+	end
+end)
+
+print("[AISAM] Royal Talon prêt sur la plateforme royale.")
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX0017"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0016"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0014"><Properties><string name="Name">AisamClient</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- AISAM pour Roblox — côté joueur : vol (ailes / cape / jet-pack), acrobaties, effets de saison
 -- (neige, feuilles, pétales), boutons à l'écran (ordinateur, téléphone, manette).
 -- Y : voler · Espace / C : monter / descendre · Maj : vitesse · X : tonneau
 -- Manette : Y voler · R2 / L2 monter / descendre · L3 vitesse · X tonneau
@@ -1449,4 +1850,259 @@ RunService.RenderStepped:Connect(function()
 end)
 
 toast("Bienvenue dans AISAM ! Y pour voler · portes lumineuses pour entrer · ❄️ Royaume de Givre à l'est.")
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0015"><Properties><string name="Name">RoyalTalonClient</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- AISAM pour Roblox — pilotage du ROYAL TALON (comme la version web)
+-- W / S : poussée · A / D : virer · Espace / C : monter / descendre · Maj : boost
+-- V : caméra (poursuite / cockpit / cinématique) · L : phares · G : train · R : retour plateforme
+-- F : descendre du vaisseau · Téléphone / iPad : joystick + boutons à l'écran
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local CAS = game:GetService("ContextActionService")
+
+local player = Players.LocalPlayer
+local ev = RS:WaitForChild("RoyalTalon")
+local S = 8
+local MAX = 220 -- studs/s
+local BOOST = 480
+
+local talon, seat, hull, lv, ao = nil, nil, nil, nil, nil
+local flying = false
+local speed, vy, yaw, roll, pitch = 0, 0, 0, 0, 0
+local up, down = 0, 0
+local view = 1
+local VIEWS = { "Poursuite", "Cockpit", "Cinématique" }
+local cineA = 0
+local camCF = nil
+
+----------------------------------------------------------------------------------------------
+-- HUD
+----------------------------------------------------------------------------------------------
+local gui = Instance.new("ScreenGui")
+gui.Name = "RoyalTalonHUD"
+gui.ResetOnSpawn = false
+gui.Enabled = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local panel = Instance.new("Frame")
+panel.AnchorPoint = Vector2.new(0.5, 1)
+panel.Position = UDim2.new(0.5, 0, 1, -16)
+panel.Size = UDim2.fromOffset(520, 92)
+panel.BackgroundColor3 = Color3.fromRGB(10, 16, 28)
+panel.BackgroundTransparency = 0.2
+panel.Parent = gui
+local c = Instance.new("UICorner")
+c.CornerRadius = UDim.new(0, 14)
+c.Parent = panel
+local stroke = Instance.new("UIStroke")
+stroke.Color = Color3.fromRGB(63, 200, 255)
+stroke.Transparency = 0.4
+stroke.Parent = panel
+
+local info = Instance.new("TextLabel")
+info.BackgroundTransparency = 1
+info.Position = UDim2.fromOffset(14, 6)
+info.Size = UDim2.new(1, -28, 0, 40)
+info.Font = Enum.Font.GothamBold
+info.TextSize = 16
+info.TextColor3 = Color3.fromRGB(220, 240, 255)
+info.TextXAlignment = Enum.TextXAlignment.Left
+info.Parent = panel
+
+local row = Instance.new("Frame")
+row.BackgroundTransparency = 1
+row.Position = UDim2.fromOffset(10, 48)
+row.Size = UDim2.new(1, -20, 0, 36)
+row.Parent = panel
+local lay = Instance.new("UIListLayout")
+lay.FillDirection = Enum.FillDirection.Horizontal
+lay.Padding = UDim.new(0, 6)
+lay.Parent = row
+
+local function btn(text, fn, parent, w)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.fromOffset(w or 78, 34)
+	b.BackgroundColor3 = Color3.fromRGB(24, 40, 64)
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 13
+	b.Text = text
+	b.AutoButtonColor = true
+	b.Parent = parent or row
+	local cc = Instance.new("UICorner")
+	cc.CornerRadius = UDim.new(0, 10)
+	cc.Parent = b
+	if fn then b.Activated:Connect(fn) end
+	return b
+end
+
+local function leave()
+	local ch = player.Character
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	if hum then hum.Sit = false; hum.Jump = true end
+end
+local function cycleView()
+	view = view % #VIEWS + 1
+end
+btn("📷 Caméra", cycleView)
+btn("💡 Phares", function() ev:FireServer("phares") end)
+btn("⚙️ Train", function() ev:FireServer("train") end)
+btn("↩ Plateforme", function() ev:FireServer("plateforme") end, nil, 96)
+btn("🚪 Sortir", leave)
+
+-- boutons monter / descendre (tactile)
+local side = Instance.new("Frame")
+side.BackgroundTransparency = 1
+side.AnchorPoint = Vector2.new(1, 1)
+side.Position = UDim2.new(1, -16, 1, -130)
+side.Size = UDim2.fromOffset(80, 170)
+side.Parent = gui
+local function hold(text, y, set)
+	local b = btn(text, nil, side, 80)
+	b.Size = UDim2.fromOffset(80, 80)
+	b.Position = UDim2.fromOffset(0, y)
+	b.TextSize = 30
+	b.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then set(1) end
+	end)
+	b.InputEnded:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then set(0) end
+	end)
+end
+hold("⬆", 0, function(v) up = v end)
+hold("⬇", 90, function(v) down = v end)
+side.Visible = UIS.TouchEnabled
+
+----------------------------------------------------------------------------------------------
+-- commandes clavier / manette
+----------------------------------------------------------------------------------------------
+local function action(name, st, input)
+	local on = (st == Enum.UserInputState.Begin) and 1 or 0
+	if st == Enum.UserInputState.Cancel then on = 0 end
+	if name == "TalonUp" then up = on
+	elseif name == "TalonDown" then down = on
+	elseif on == 1 then
+		if name == "TalonView" then cycleView()
+		elseif name == "TalonLights" then ev:FireServer("phares")
+		elseif name == "TalonGear" then ev:FireServer("train")
+		elseif name == "TalonPad" then ev:FireServer("plateforme")
+		elseif name == "TalonLeave" then leave() end
+	end
+	return Enum.ContextActionResult.Sink
+end
+
+local function bind()
+	local P = Enum.ContextActionPriority.High.Value + 10
+	CAS:BindActionAtPriority("TalonUp", action, false, P, Enum.KeyCode.Space, Enum.KeyCode.ButtonR2, Enum.KeyCode.ButtonA)
+	CAS:BindActionAtPriority("TalonDown", action, false, P, Enum.KeyCode.C, Enum.KeyCode.LeftControl, Enum.KeyCode.ButtonL2)
+	CAS:BindActionAtPriority("TalonView", action, false, P, Enum.KeyCode.V, Enum.KeyCode.ButtonY)
+	CAS:BindActionAtPriority("TalonLights", action, false, P, Enum.KeyCode.L)
+	CAS:BindActionAtPriority("TalonGear", action, false, P, Enum.KeyCode.G)
+	CAS:BindActionAtPriority("TalonPad", action, false, P, Enum.KeyCode.R)
+	CAS:BindActionAtPriority("TalonLeave", action, false, P, Enum.KeyCode.F, Enum.KeyCode.ButtonB)
+end
+local function unbind()
+	for _, n in ipairs({ "TalonUp", "TalonDown", "TalonView", "TalonLights", "TalonGear", "TalonPad", "TalonLeave" }) do
+		CAS:UnbindAction(n)
+	end
+end
+
+----------------------------------------------------------------------------------------------
+-- vol
+----------------------------------------------------------------------------------------------
+local function startFlight(s)
+	seat = s
+	talon = s.Parent
+	hull = talon.PrimaryPart
+	lv = hull:WaitForChild("Vol")
+	ao = hull:WaitForChild("Assiette")
+	local _, y = hull.CFrame:ToEulerAnglesYXZ()
+	yaw, speed, vy, roll, pitch = y, 0, 0, 0, 0
+	flying = true
+	camCF = workspace.CurrentCamera.CFrame
+	workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable
+	gui.Enabled = true
+	bind()
+end
+local function stopFlight()
+	flying = false
+	unbind()
+	up, down = 0, 0
+	gui.Enabled = false
+	workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+end
+
+local function damp(a, b, k, dt)
+	return a + (b - a) * (1 - math.exp(-k * dt))
+end
+
+local params = RaycastParams.new()
+params.FilterType = Enum.RaycastFilterType.Exclude
+params.IgnoreWater = false
+
+RunService.RenderStepped:Connect(function(dt)
+	if not flying or not hull or not hull.Parent then return end
+	local throttle = seat.ThrottleFloat -- W/S, joystick, flèches
+	local steer = seat.SteerFloat -- A/D
+	local fast = UIS:IsKeyDown(Enum.KeyCode.LeftShift) or UIS:IsKeyDown(Enum.KeyCode.RightShift) or UIS:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, Enum.KeyCode.ButtonL3)
+	local target = throttle * (fast and BOOST or MAX)
+	speed = damp(speed, target, throttle == 0 and 0.8 or 1.4, dt)
+	vy = damp(vy, (up - down) * 70, 3, dt)
+	yaw = yaw - steer * dt * (0.9 - math.min(0.5, math.abs(speed) / BOOST * 0.5))
+	roll = damp(roll, -steer * math.clamp(math.abs(speed) / MAX, 0.2, 1) * 0.45, 3, dt)
+	pitch = damp(pitch, math.clamp(vy / 70, -1, 1) * 0.18, 3, dt)
+
+	-- ne pas plonger dans l'eau ni dans le sol
+	params.FilterDescendantsInstances = { talon, player.Character }
+	local hit = workspace:Raycast(hull.Position, Vector3.new(0, -2000, 0), params)
+	if hit then
+		local alt = hull.Position.Y - hit.Position.Y
+		if alt < 1.5 * S and vy < 0 then vy = 0 end
+	end
+	if hull.Position.Y > 3000 and vy > 0 then vy = 0 end
+
+	local rot = CFrame.Angles(0, yaw, 0)
+	local fwd = rot.LookVector
+	lv.VectorVelocity = fwd * speed + Vector3.new(0, vy, 0)
+	ao.CFrame = rot * CFrame.Angles(pitch, 0, roll)
+
+	-- caméra
+	local cam = workspace.CurrentCamera
+	local shipCF = hull.CFrame
+	local want
+	if view == 1 then
+		local back = CFrame.new(hull.Position) * rot * CFrame.new(0, 3.2 * S, 15 * S)
+		want = CFrame.lookAt(back.Position, hull.Position + fwd * 6 * S + Vector3.new(0, 1 * S, 0))
+	elseif view == 2 then
+		local eye = (shipCF * CFrame.new(0, 1.6 * S, -1.9 * S)).Position
+		want = CFrame.lookAt(eye, eye + shipCF.LookVector * 100 + Vector3.new(0, -8, 0))
+	else
+		cineA = cineA + dt * 0.25
+		local p = hull.Position + Vector3.new(math.cos(cineA) * 22 * S, 5 * S, math.sin(cineA) * 22 * S)
+		want = CFrame.lookAt(p, hull.Position)
+	end
+	camCF = (view == 2) and want or camCF:Lerp(want, 1 - math.exp(-6 * dt))
+	cam.CFrame = camCF
+	cam.FieldOfView = damp(cam.FieldOfView, 70 + math.abs(speed) / BOOST * 18, 3, dt)
+
+	local alt = hit and math.floor((hull.Position.Y - hit.Position.Y) * 0.28) or 0
+	local cap = math.floor((360 - math.deg(yaw) % 360) % 360)
+	info.Text = string.format("🛸 ROYAL TALON   %d km/h   ALT %d m   CAP %d°   %s%s", math.floor(math.abs(speed) * 0.28 * 3.6), alt, cap, VIEWS[view], fast and "   ⚡ BOOST" or "")
+end)
+
+local function watch(ch)
+	local hum = ch:WaitForChild("Humanoid")
+	hum.Seated:Connect(function(active, s)
+		if active and s and s.Name == "SiegePilote" and s.Parent and s.Parent.Name == "RoyalTalon" then
+			startFlight(s)
+		elseif flying then
+			stopFlight()
+		end
+	end)
+	hum.Died:Connect(function()
+		if flying then stopFlight() end
+	end)
+end
+if player.Character then task.spawn(watch, player.Character) end
+player.CharacterAdded:Connect(watch)
 ]]></ProtectedString></Properties></Item></Item></Item></roblox>

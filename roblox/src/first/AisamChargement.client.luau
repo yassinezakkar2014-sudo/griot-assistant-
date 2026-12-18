@@ -77,6 +77,7 @@ local TIPS = {
 	"Astuce : les portes lumineuses mènent à des intérieurs 🚪",
 	"Astuce : le Royaume de Givre est à l'est ❄️",
 	"Astuce : la Zone Loisirs est à l'ouest 🎡",
+	"Astuce : le Royal Talon t'attend derrière le palais 🛸",
 	"Astuce : tu gagnes 10 pièces d'or par minute 💰",
 }
 
