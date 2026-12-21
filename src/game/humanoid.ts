@@ -1,6 +1,7 @@
 // Personnage articulé (joueur, autres joueurs, mannequins d'armure) : silhouette réaliste,
 // visage (yeux, iris, sourcils, nez, bouche, oreilles), mains, coiffures, tenues et accessoires.
 import * as THREE from "three";
+import { FROST_GOWNS, buildGown, frostSparkleTexture, type GownParts } from "./frostgowns";
 
 export interface Limb {
   upper: THREE.Group;
@@ -21,6 +22,8 @@ export interface Look {
   build: "fin" | "normal" | "costaud";
   height: number;
   acc: string[];
+  /** robe de givre (voir frostgowns.ts) */
+  gown?: string;
 }
 
 export const DEFAULT_LOOK: Look = { skin: 0x6b4630, hair: "degrade", hairColor: 0x121212, top: "tshirt", topColor: 0x1e4fd8, pants: 0x1a2236, shoes: 0x0b0b0f, eyes: 0x3a2414, build: "normal", height: 1, acc: [] };
@@ -48,16 +51,14 @@ export class Humanoid {
   private styleG = new THREE.Group();
   private accG = new THREE.Group();
   private skirt: THREE.Mesh | null = null;
-  lids: THREE.Mesh[] = [];
-  private blinkT = 2 + Math.random() * 3;
-  private idleT = Math.random() * 10;
+  private gownParts: GownParts | null = null;
+  private gownT = 0;
 
   constructor(outfitColor = 0x1e4fd8, skinColor = 0x6b4630) {
-    // matières réalistes : tissu (reflet velouté + trame), peau (diffusion douce), cuir des chaussures
-    this.outfit = new THREE.MeshPhysicalMaterial({ color: outfitColor, roughness: 0.82, sheen: 0.3, sheenRoughness: 0.7, sheenColor: new THREE.Color(0xffffff), normalMap: fabricNormal("knit"), normalScale: new THREE.Vector2(0.35, 0.35) });
-    this.skin = new THREE.MeshPhysicalMaterial({ color: skinColor, roughness: 0.48, sheen: 0.25, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xff9a7a), clearcoat: 0.06, clearcoatRoughness: 0.6, normalMap: fabricNormal("skin"), normalScale: new THREE.Vector2(0.12, 0.12) });
-    this.pants = new THREE.MeshPhysicalMaterial({ color: 0x1a2236, roughness: 0.85, sheen: 0.4, sheenRoughness: 0.7, sheenColor: new THREE.Color(0xc8d0ff), normalMap: fabricNormal("denim"), normalScale: new THREE.Vector2(0.45, 0.45) });
-    this.shoes = new THREE.MeshPhysicalMaterial({ color: 0x0b0b0f, roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.3 });
+    this.outfit = new THREE.MeshPhysicalMaterial({ color: outfitColor, roughness: 0.75 });
+    this.skin = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.55 });
+    this.pants = new THREE.MeshStandardMaterial({ color: 0x1a2236, roughness: 0.8 });
+    this.shoes = new THREE.MeshStandardMaterial({ color: 0x0b0b0f, roughness: 0.45 });
     const add = (parent: THREE.Object3D, geo: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => this.addMesh(parent, geo, m, x, y, z);
     this.root.add(this.hips);
     this.hips.position.y = 0.95;
@@ -67,12 +68,8 @@ export class Humanoid {
     this.hips.add(this.torso);
     this.torso.position.y = 0.1;
     // buste : torse en V (épaules larges, taille fine)
-    // buste sculpté (profil tourné : taille, côtes, poitrine, épaules arrondies)
-    const prof = [[0.0, 0.0], [0.165, 0.0], [0.17, 0.05], [0.162, 0.12], [0.17, 0.2], [0.19, 0.28], [0.205, 0.36], [0.2, 0.42], [0.175, 0.48], [0.12, 0.53], [0.06, 0.555], [0.0, 0.56]].map(([r, y]) => new THREE.Vector2(r, y));
-    add(this.torso, new THREE.LatheGeometry(prof, 32), this.outfit, 0, 0, 0).scale.set(1.16, 1, 0.7);
-    for (const sx of [-1, 1]) add(this.torso, new THREE.SphereGeometry(0.056, 20, 14), this.outfit, sx * 0.238, 0.475, 0).scale.set(1, 0.85, 0.95);
-    add(this.torso, new THREE.CylinderGeometry(0.06, 0.16, 0.08, 20), this.outfit, 0, 0.54, 0.01).scale.set(1.2, 1, 0.6);
-    add(this.torso, new THREE.TorusGeometry(0.058, 0.012, 8, 24), this.outfit, 0, 0.565, 0).rotation.x = Math.PI / 2;
+    add(this.torso, new THREE.CylinderGeometry(0.2, 0.16, 0.42, 18), this.outfit, 0, 0.22, 0).scale.set(1.15, 1, 0.68);
+    add(this.torso, new THREE.SphereGeometry(0.21, 20, 14), this.outfit, 0, 0.44, 0).scale.set(1.12, 0.62, 0.7);
     // cou + tête
     this.torso.add(this.head);
     this.head.position.y = 0.66;
@@ -88,36 +85,19 @@ export class Humanoid {
       add(this.head, new THREE.BoxGeometry(0.04, 0.009, 0.012), brow, s * 0.043, 0.185, -0.103).rotation.z = s * -0.12;
       add(this.head, new THREE.SphereGeometry(0.024, 10, 8), this.skin, s * 0.112, 0.14, 0.005).scale.set(0.5, 1, 0.8); // oreilles
     }
-    // nez : arête, bout arrondi, ailes des narines
-    add(this.head, new THREE.CapsuleGeometry(0.01, 0.03, 4, 8), this.skin, 0, 0.14, -0.113).rotation.x = 0.35;
-    add(this.head, new THREE.SphereGeometry(0.016, 14, 10), this.skin, 0, 0.122, -0.121).scale.set(1.1, 0.85, 0.9);
-    for (const sx of [-1, 1]) add(this.head, new THREE.SphereGeometry(0.01, 10, 8), this.skin, sx * 0.014, 0.118, -0.113);
-    // pommettes et menton
-    for (const sx of [-1, 1]) add(this.head, new THREE.SphereGeometry(0.028, 14, 10), this.skin, sx * 0.055, 0.125, -0.085).scale.set(1, 0.8, 0.6);
-    add(this.head, new THREE.SphereGeometry(0.024, 14, 10), this.skin, 0, 0.055, -0.092).scale.set(1.2, 0.9, 0.8);
-    // lèvres (supérieure / inférieure)
-    const lipM = new THREE.MeshPhysicalMaterial({ color: 0x7a3a30, roughness: 0.35, clearcoat: 0.3 });
-    add(this.head, new THREE.CapsuleGeometry(0.007, 0.03, 4, 8), lipM, 0, 0.094, -0.106).rotation.z = Math.PI / 2;
-    add(this.head, new THREE.CapsuleGeometry(0.0085, 0.026, 4, 8), lipM, 0, 0.082, -0.104).rotation.z = Math.PI / 2;
-    // paupières (clignent)
-    for (const sx of [-1, 1]) {
-      const lid = add(this.head, new THREE.SphereGeometry(0.021, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), this.skin, sx * 0.042, 0.157, -0.1);
-      lid.scale.set(1.15, 0.2, 0.75);
-      lid.rotation.x = -0.25;
-      this.lids.push(lid);
-    }
+    add(this.head, new THREE.ConeGeometry(0.018, 0.05, 10), this.skin, 0, 0.125, -0.115).rotation.x = -Math.PI / 2 + 0.35; // nez
+    add(this.head, new THREE.TorusGeometry(0.022, 0.006, 6, 16, Math.PI), new THREE.MeshStandardMaterial({ color: 0x6a2a24, roughness: 0.6 }), 0, 0.09, -0.1).rotation.z = Math.PI; // bouche
     this.head.add(this.hairG, this.accG);
     this.torso.add(this.styleG);
     const mkLimb = (parent: THREE.Object3D, x: number, y: number, len1: number, len2: number, r: number, upperMat: THREE.Material, lowerMat: THREE.Material): Limb => {
       const upper = new THREE.Group();
       upper.position.set(x, y, 0);
       parent.add(upper);
-      add(upper, new THREE.CapsuleGeometry(r, len1 - r * 2, 8, 18), upperMat, 0, -len1 / 2, 0).scale.set(1, 1, 0.92);
+      add(upper, new THREE.CapsuleGeometry(r, len1 - r * 2, 4, 12), upperMat, 0, -len1 / 2, 0);
       const lower = new THREE.Group();
       lower.position.y = -len1;
       upper.add(lower);
-      add(lower, new THREE.SphereGeometry(r * 0.9, 14, 10), upperMat, 0, 0, 0); // coude / genou
-      add(lower, new THREE.CapsuleGeometry(r * 0.85, len2 - r * 2, 8, 18), lowerMat, 0, -len2 / 2, 0).scale.set(1, 1, 0.9);
+      add(lower, new THREE.CapsuleGeometry(r * 0.85, len2 - r * 2, 4, 12), lowerMat, 0, -len2 / 2, 0);
       return { upper, lower };
     };
     this.armL = mkLimb(this.torso, -0.27, 0.5, 0.3, 0.3, 0.052, this.outfit, this.skin);
@@ -125,21 +105,13 @@ export class Humanoid {
     this.legL = mkLimb(this.hips, -0.1, -0.05, 0.45, 0.45, 0.078, this.pants, this.pants);
     this.legR = mkLimb(this.hips, 0.1, -0.05, 0.45, 0.45, 0.078, this.pants, this.pants);
     // mains et chaussures
-    // mains : paume, 4 doigts légèrement fléchis, pouce
-    for (const [a, side] of [[this.armL, -1], [this.armR, 1]] as [Limb, number][]) {
-      add(a.lower, new THREE.SphereGeometry(0.046, 16, 12), this.skin, 0, -0.315, 0).scale.set(0.82, 1.05, 0.48);
-      for (let f = 0; f < 4; f++) {
-        const len = f === 1 || f === 2 ? 0.05 : 0.042;
-        add(a.lower, new THREE.CapsuleGeometry(0.0078, len, 4, 8), this.skin, (f - 1.5) * 0.017, -0.36 - len / 2, -0.008).rotation.x = -0.25;
-      }
-      add(a.lower, new THREE.CapsuleGeometry(0.009, 0.032, 4, 8), this.skin, side * -0.035, -0.32, -0.02).rotation.set(-0.3, 0, side * -0.7);
+    for (const a of [this.armL, this.armR]) {
+      add(a.lower, new THREE.SphereGeometry(0.045, 12, 10), this.skin, 0, -0.32, 0).scale.set(0.8, 1.15, 0.6);
+      add(a.lower, new THREE.CapsuleGeometry(0.012, 0.03, 3, 6), this.skin, 0.035, -0.31, -0.02).rotation.z = 0.6; // pouce
     }
-    // chaussures arrondies + semelle + ourlet du pantalon
-    const sole = new THREE.MeshStandardMaterial({ color: 0xf0f0f0, roughness: 0.6 });
     for (const l of [this.legL, this.legR]) {
-      add(l.lower, new THREE.CapsuleGeometry(0.055, 0.16, 6, 14), this.shoes, 0, -0.44, -0.05).rotation.x = Math.PI / 2;
-      add(l.lower, new THREE.BoxGeometry(0.115, 0.022, 0.275), sole, 0, -0.485, -0.05);
-      add(l.lower, new THREE.CylinderGeometry(0.052, 0.058, 0.06, 16), this.pants, 0, -0.39, 0);
+      add(l.lower, new THREE.BoxGeometry(0.115, 0.075, 0.27), this.shoes, 0, -0.44, -0.05);
+      add(l.lower, new THREE.BoxGeometry(0.12, 0.02, 0.28), new THREE.MeshStandardMaterial({ color: 0xf0f0f0, roughness: 0.6 }), 0, -0.475, -0.05); // semelle
     }
     this.look.topColor = outfitColor;
     this.look.skin = skinColor;
@@ -236,7 +208,22 @@ export class Humanoid {
       this.meshes = this.meshes.filter((m) => m !== this.skirt);
       this.skirt = null;
     }
-    const top = this.outfit;
+    if (this.gownParts) {
+      for (const m of this.gownParts.meshes) m.parent?.remove(m);
+      this.meshes = this.meshes.filter((m) => !this.gownParts!.meshes.includes(m));
+      this.gownParts = null;
+    }
+    const top = this.outfit as THREE.MeshPhysicalMaterial;
+    const gown = l.gown ? FROST_GOWNS.find((g) => g.id === l.gown) : undefined;
+    top.iridescence = gown ? gown.irid : 0;
+    top.emissive.setHex(gown ? gown.sparkle : 0);
+    top.emissiveMap = gown ? frostSparkleTexture() : null;
+    top.emissiveIntensity = gown ? 0.3 : 1;
+    top.needsUpdate = true;
+    if (gown) {
+      this.gownParts = buildGown(gown, this.hips, this.torso, this.head);
+      this.meshes.push(...this.gownParts.meshes);
+    }
     if (l.top === "veste" || l.top === "costume") {
       const jacket = new THREE.MeshStandardMaterial({ color: new THREE.Color(l.topColor).multiplyScalar(0.55), roughness: 0.6 });
       for (const s of [-1, 1]) add(this.styleG, new THREE.BoxGeometry(0.11, 0.42, 0.02), jacket, s * 0.13, 0.24, -0.13).rotation.z = s * 0.08;
@@ -251,7 +238,7 @@ export class Humanoid {
       this.styleG.add(num);
       this.meshes.push(num);
     }
-    if (l.top === "robe" || l.top === "boubou") {
+    if (!gown && (l.top === "robe" || l.top === "boubou")) {
       this.skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.19, l.top === "boubou" ? 0.36 : 0.3, l.top === "boubou" ? 0.95 : 0.55, 24, 1, true), top);
       (this.skirt.material as THREE.Material).side = THREE.DoubleSide;
       this.skirt.position.y = l.top === "boubou" ? -0.42 : -0.22;
@@ -319,6 +306,14 @@ export class Humanoid {
   }
 
   /** Animation procédurale : speed en m/s, airborne pour le saut. */
+  /** matérialisation de la robe (plan de coupe qui monte) */
+  setGownClip(plane: THREE.Plane | null) {
+    for (const m of this.gownParts?.mats ?? []) {
+      m.clippingPlanes = plane ? [plane] : null;
+      m.needsUpdate = true;
+    }
+  }
+
   animate(dt: number, speed: number, airborne: boolean, sitting = false) {
     if (sitting) {
       this.legL.upper.rotation.x = this.legR.upper.rotation.x = Math.PI / 2;
@@ -329,6 +324,13 @@ export class Humanoid {
       return;
     }
     this.hips.position.y = 0.95;
+    if (this.gownParts) {
+      this.gownT += dt;
+      const cape = this.gownParts.cape;
+      if (cape) cape.rotation.x = 0.06 + Math.min(0.55, speed * 0.05) + (airborne ? 0.35 : 0) + Math.sin(this.gownT * 1.7) * 0.025;
+      const tex = frostSparkleTexture();
+      tex.offset.set(Math.sin(this.gownT * 0.3) * 0.02, this.gownT * 0.006);
+    }
     this.phase += dt * (2 + speed * 1.4);
     const amp = Math.min(1, speed / 6) * 0.75;
     const s = Math.sin(this.phase);
@@ -342,35 +344,21 @@ export class Humanoid {
       this.armR.upper.rotation.z = -0.5;
       return;
     }
-    // respiration, transfert de poids, petits regards à l'arrêt ; clignement des yeux
-    this.idleT += dt;
-    const still = 1 - amp;
-    const breathe = Math.sin(this.idleT * 1.6) * 0.012 * still;
-    this.torso.scale.set(1 + breathe * 0.5, 1 + breathe, 1 + breathe);
-    this.blinkT -= dt;
-    const blink = this.blinkT < 0 ? Math.max(0, 1 - Math.abs(this.blinkT + 0.07) / 0.07) : 0;
-    if (this.blinkT < -0.14) this.blinkT = 2.5 + Math.random() * 3.5;
-    for (const lid of this.lids) lid.scale.y = 0.2 + blink * 0.85;
-    // cycle de marche : flexion du genou au passage, balancier des bras, contre-rotation hanches / épaules
-    const c = Math.cos(this.phase);
-    this.legL.upper.rotation.x = s * amp * 0.9;
-    this.legR.upper.rotation.x = -s * amp * 0.9;
-    this.legL.lower.rotation.x = -Math.max(0, -s) * amp * 1.5 - Math.max(0, c) * amp * 0.2;
-    this.legR.lower.rotation.x = -Math.max(0, s) * amp * 1.5 - Math.max(0, -c) * amp * 0.2;
-    this.armL.upper.rotation.x = -s * amp * 0.75 + Math.sin(this.idleT * 0.7) * 0.015 * still;
-    this.armR.upper.rotation.x = s * amp * 0.75 - Math.sin(this.idleT * 0.7) * 0.015 * still;
-    this.armL.lower.rotation.x = 0.18 + amp * 0.35 + Math.max(0, -s) * amp * 0.3;
-    this.armR.lower.rotation.x = 0.18 + amp * 0.35 + Math.max(0, s) * amp * 0.3;
-    this.armL.upper.rotation.z = 0.09 + still * 0.02;
-    this.armR.upper.rotation.z = -0.09 - still * 0.02;
-    this.hips.rotation.y = -s * amp * 0.12;
-    this.hips.rotation.z = c * amp * 0.035 + Math.sin(this.idleT * 0.35) * 0.015 * still;
-    this.torso.rotation.y = s * amp * 0.2;
-    this.torso.rotation.z = -c * amp * 0.03;
-    this.torso.rotation.x = amp * 0.06;
-    this.head.rotation.y = -s * amp * 0.08 + Math.sin(this.idleT * 0.23) * 0.18 * still;
-    this.head.rotation.x = -amp * 0.05 + Math.sin(this.idleT * 0.31) * 0.03 * still;
-    this.hips.position.y = 0.95 - 0.012 * amp + Math.abs(c) * amp * 0.045;
+    // respiration à l'arrêt
+    const breathe = Math.sin(performance.now() / 700) * 0.008 * (1 - amp);
+    this.torso.scale.set(1, 1 + breathe, 1 + breathe);
+    this.legL.upper.rotation.x = s * amp;
+    this.legR.upper.rotation.x = -s * amp;
+    this.legL.lower.rotation.x = -Math.max(0, -s) * amp * 1.2;
+    this.legR.lower.rotation.x = -Math.max(0, s) * amp * 1.2;
+    this.armL.upper.rotation.x = -s * amp * 0.8;
+    this.armR.upper.rotation.x = s * amp * 0.8;
+    this.armL.lower.rotation.x = this.armR.lower.rotation.x = 0.25 + amp * 0.3;
+    this.armL.upper.rotation.z = 0.08;
+    this.armR.upper.rotation.z = -0.08;
+    this.torso.rotation.y = s * amp * 0.12;
+    this.head.rotation.y = -s * amp * 0.06;
+    this.hips.position.y = 0.95 + Math.abs(Math.cos(this.phase)) * amp * 0.05;
   }
 
   /** EMOTES : salut, danse, applaudir, révérence, victoire, salut militaire, muscles, rire. t = temps écoulé. */
@@ -482,7 +470,6 @@ export class Humanoid {
 
   /** Remet les membres à zéro après une emote. */
   clearEmote() {
-    this.hips.rotation.set(0, 0, 0);
     this.torso.rotation.set(0, 0, 0);
     this.torso.scale.set(1, 1, 1);
     this.legL.upper.rotation.set(0, 0, 0);
@@ -602,39 +589,3 @@ export const PRESETS: { name: string; look: Look }[] = [
   { name: "Bouclé cool", look: { skin: 0x9a6a48, hair: "boucle", hairColor: 0x1a120c, top: "tshirt", topColor: 0xf0f0f0, pants: 0x3a5a8a, shoes: 0x111111, eyes: 0x2a1a10, build: "normal", height: 1.0, acc: ["montre"] } },
   { name: "Garde royal", look: { skin: 0x6b4630, hair: "rase", hairColor: 0x0d0d0d, top: "costume", topColor: 0x8a1f2a, pants: 0x0d0d14, shoes: 0x0b0b0f, eyes: 0x2a1a10, build: "costaud", height: 1.08, acc: [] } }
 ];
-
-// ---------------------------------------------------------------- textures de détail (normal maps procédurales)
-const _normals = new Map<string, THREE.Texture>();
-function fabricNormal(kind: "knit" | "denim" | "skin") {
-  const hit = _normals.get(kind);
-  if (hit) return hit;
-  const S = 128;
-  const cv = document.createElement("canvas");
-  cv.width = cv.height = S;
-  const c = cv.getContext("2d")!;
-  const img = c.createImageData(S, S);
-  const h = (x: number, y: number) => {
-    x = ((x % S) + S) % S;
-    y = ((y % S) + S) % S;
-    if (kind === "knit") return Math.sin((x / S) * Math.PI * 32) * 0.5 + Math.sin(((y + (Math.floor(x / 4) % 2) * 2) / S) * Math.PI * 48) * 0.35;
-    if (kind === "denim") return Math.sin(((x + y) / S) * Math.PI * 40) * 0.6 + Math.sin(((x - y * 0.3) / S) * Math.PI * 12) * 0.2;
-    return Math.sin(x * 1.7 + Math.sin(y * 0.9) * 2) * 0.15 + Math.sin(y * 2.3 + x * 0.4) * 0.12;
-  };
-  for (let y = 0; y < S; y++)
-    for (let x = 0; x < S; x++) {
-      const dx = h(x + 1, y) - h(x - 1, y),
-        dy = h(x, y + 1) - h(x, y - 1);
-      const n = new THREE.Vector3(-dx, -dy, 1).normalize();
-      const o = (y * S + x) * 4;
-      img.data[o] = (n.x * 0.5 + 0.5) * 255;
-      img.data[o + 1] = (n.y * 0.5 + 0.5) * 255;
-      img.data[o + 2] = (n.z * 0.5 + 0.5) * 255;
-      img.data[o + 3] = 255;
-    }
-  c.putImageData(img, 0, 0);
-  const t = new THREE.CanvasTexture(cv);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(kind === "skin" ? 3 : 6, kind === "skin" ? 3 : 6);
-  _normals.set(kind, t);
-  return t;
-}

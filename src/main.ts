@@ -14,7 +14,6 @@ import { Ship } from "./game/ship";
 import { ArmorSystem, VARIANTS } from "./game/armor";
 import { Missions } from "./game/missions";
 import { UI } from "./ui/ui";
-import { initHolo } from "./ui/holo";
 import { initFx } from "./ui/fx";
 import { Fortress } from "./game/fortress";
 import { SEA } from "./world/terrain";
@@ -22,9 +21,9 @@ import { RoyalEclipse } from "./game/eclipse";
 import { LuminousForest } from "./game/forest";
 import { MiniSub } from "./game/minisub";
 import { Meteor, FrozenTsunami } from "./game/cataclysm";
+import { FrostMagic, PEAKS } from "./game/frost";
 import { AirPilot } from "./game/airpilot";
 import { buildSecrets, TWIN } from "./world/imperialsecrets";
-initHolo();
 initFx();
 import { mat } from "./world/materials";
 import { installLocalApi } from "./ai/localapi";
@@ -99,13 +98,10 @@ if (G.mobile) document.documentElement.classList.add("touch");
 // téléphone (petit écran) : réglages allégés pour rester fluide ; iPad : qualité élevée
 const phone = G.mobile && Math.min(screen.width, screen.height) < 600;
 if (phone) document.documentElement.classList.add("phone");
-// v4 : téléphone allégé ; iPad fluide (sans océan miroir, résolution 0,8) ; ordinateur en qualité réaliste.
-// Si le jeu rame, la qualité baisse toute seule (voir « qualité automatique » dans la boucle).
-const settings = { v: 4, bloom: !phone, shadows: !phone, pixelRatio: phone ? 0.7 : G.mobile ? 0.8 : 1, ao: false, realistic: !G.mobile, auto: true };
+const settings = { v: 5, bloom: !phone, shadows: !phone, pixelRatio: phone ? 0.7 : G.mobile ? 0.8 : 1, ao: false };
 try {
   const saved = JSON.parse(localStorage.getItem("griot-gfx") || "{}");
-  if (saved.v === 4) Object.assign(settings, saved);
-  else if (saved.v === 3 || saved.v === 2) Object.assign(settings, saved, { v: 4, auto: true, realistic: G.mobile ? false : saved.realistic, pixelRatio: G.mobile ? Math.min(saved.pixelRatio ?? 0.8, phone ? 0.7 : 0.8) : saved.pixelRatio ?? 1 });
+  if (saved.v === 5) Object.assign(settings, saved);
 } catch {}
 console.info("GRIOT version", __BUILD__);
 (window as any).__griotSettings = settings;
@@ -339,6 +335,10 @@ async function boot() {
   const minisub = new MiniSub();
   minisub.build();
   (G as any).minisub = minisub;
+  const frost = new FrostMagic();
+  frost.build();
+  (G as any).frost = frost;
+  PLACES.push({ id: "frost-peaks", name: "les Pics de Cristal", pos: () => new THREE.Vector3(PEAKS[0].x, PEAKS[0].top + 0.1, PEAKS[0].z + PEAKS[0].P - 6), outdoor: true });
   const meteor = new Meteor();
   meteor.build();
   (G as any).meteor = meteor;
@@ -501,7 +501,6 @@ async function boot() {
   const clock = new THREE.Clock();
   let zoneTimer = 0;
   let saveTimer = 0;
-  const perf = { t: 0, n: 0, last: 0 };
   const loop = () => {
     requestAnimationFrame(loop);
     const raw = clock.getDelta();
@@ -511,32 +510,6 @@ async function boot() {
       return;
     }
     (window as any).__fps = Math.round(0.9 * ((window as any).__fps ?? 60) + 0.1 / Math.max(raw, 1e-3));
-    // qualité automatique : si moins de 28 images/s pendant 4 s, on allège d'un cran
-    if (settings.auto && !$("hud").hidden) {
-      perf.t += raw;
-      perf.n++;
-      if (perf.t > 4) {
-        const fps = perf.n / perf.t;
-        perf.t = perf.n = 0;
-        if (fps < 28 && performance.now() - perf.last > 6000) {
-          perf.last = performance.now();
-          const steps: [() => boolean, () => void, string][] = [
-            [() => settings.realistic, () => (settings.realistic = false), "océan miroir désactivé"],
-            [() => settings.ao, () => (settings.ao = false), "qualité Ultra désactivée"],
-            [() => settings.pixelRatio > 0.7, () => (settings.pixelRatio = 0.7), "résolution réduite"],
-            [() => settings.bloom, () => (settings.bloom = false), "halo lumineux désactivé"],
-            [() => settings.shadows, () => (settings.shadows = false), "ombres désactivées"],
-            [() => settings.pixelRatio > 0.55, () => (settings.pixelRatio = 0.55), "résolution minimale"]
-          ];
-          const st = steps.find(([can]) => can());
-          if (st) {
-            st[1]();
-            bus.emit("settings");
-            bus.emit("toast", { text: `⚡ Qualité ajustée pour rester fluide (${st[2]}).` });
-          }
-        }
-      }
-    }
     const dt = Math.min(raw, 0.05);
     G.time += dt;
     const t = G.time;
@@ -572,6 +545,7 @@ async function boot() {
       G.missions.saveNow();
     }
     ui.update(dt, t);
+    (G as any).camHook?.(dt); // caméras cinématiques (transformation, château de glace)
     if (ui.shake > 0) {
       G.camera.position.add(new THREE.Vector3((Math.random() - 0.5) * ui.shake, (Math.random() - 0.5) * ui.shake, (Math.random() - 0.5) * ui.shake));
       ui.shake = Math.max(0, ui.shake - dt * 1.5);
