@@ -60,6 +60,7 @@ function list(): Act[] {
       ...common
     ];
   if (mode === "ride" && G.dragons?.riding) return [{ icon: "🔥", label: "Souffle de feu (F)", key: "KeyF" }, { icon: "⇲", label: "Descendre du dragon", key: "KeyK" }, ...common];
+  if (mode === "ride" && (G as any).steed?.riding) return [{ icon: (G as any).steed.form === "eau" ? "🧊" : "🌊", label: "Changer de forme (R)", key: "KeyR" }, { icon: "🐎", label: (G as any).steed.gallop ? "Ralentir (trot)" : "Galop", fn: () => ((G as any).steed.gallop = !(G as any).steed.gallop) }, { icon: "⤴", label: "Sauter", key: "Space" }, { icon: "⇲", label: "Descendre", key: "KeyE" }, ...common];
   if (mode === "ride") return [{ icon: "⇲", label: "Descendre", key: "KeyE" }, ...common];
   const eye = G.eye?.active;
   const pvp = G.pvp?.on;
@@ -68,6 +69,7 @@ function list(): Act[] {
   const el = G.elements?.elem;
   const fl = G.flight?.active;
   const foot: Act[] = [
+    ...((G as any).rampart?.phase === "rise" || (G as any).rampart?.phase === "run" ? [{ icon: "❄️", label: "GELER LA VAGUE (G)", key: "KeyG" }] : []),
     { icon: "🪽", label: fl ? "Atterrir" : "Voler (Y)", key: "KeyY" },
     { icon: "🪽", label: "Ailes d'ange", fn: () => G.flight.setKind("ailes") },
     { icon: "🦸", label: "Cape royale", fn: () => G.flight.setKind("cape") },
@@ -127,7 +129,9 @@ function list(): Act[] {
           { icon: "❄️", label: "Sculpture de glace", key: "Digit1" },
           { icon: "🌉", label: "Pont de glace", key: "Digit2" },
           { icon: "👗", label: "Robes de givre", key: "Digit3" },
-          { icon: "🏔️", label: "Pics de Cristal / château", key: "Digit4" }
+          { icon: "🏔️", label: "Pics de Cristal / château", key: "Digit4" },
+          { icon: "🐎", label: (G as any).steed?.model ? "Écume : eau ↔ glace" : "Appeler Écume (cheval)", key: "Digit5" },
+          { icon: "🌊", label: (G as any).rampart?.phase === "frozen" ? "Faire fondre le rempart" : "Rempart des marées", key: "Digit6" }
         ]
       : []),
     { icon: "⚡", label: "Super vitesse", key: "KeyU" },

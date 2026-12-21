@@ -1183,6 +1183,14 @@ export class FrostMagic {
         if (near >= 0) this.castlePanel(near);
         else bus.emit("toast", { text: this.goPeaks() });
       }
+      if (inp.hit("Digit5")) {
+        const st = (G as any).steed;
+        bus.emit("toast", { text: st.model ? st.setForm(st.form === "eau" ? "glace" : "eau") : st.summon() });
+      }
+      if (inp.hit("Digit6")) {
+        const rp = (G as any).rampart;
+        bus.emit("toast", { text: rp.phase === "frozen" ? rp.melt() : rp.start() });
+      }
       if (this.walk) this.updateWalk(dt);
     }
     // aura de givre discrète autour des mains

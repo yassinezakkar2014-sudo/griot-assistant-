@@ -139,7 +139,7 @@ export class Player {
   update(dt: number) {
     const inp = G.input;
     if (G.mode !== "foot") {
-      this.body.root.visible = !!G.dragons?.riding || !!G.photo?.on;
+      this.body.root.visible = !!G.dragons?.riding || !!(G as any).steed?.riding || !!G.photo?.on;
       return;
     }
     const look = inp.consumeMouse();

@@ -53,6 +53,15 @@ function clause(raw: string): Intent | null {
   if (/\b(robe|robes|tenue|tenues|habit|vetement|vetements)\b.*\b(glace|givre|neige)\b|\bgarde robe (givree|de glace)\b/.test(t)) return { action: "frost", target: "wardrobe" };
   if (/\bchateaux? de (glace|givre|cristal)\b/.test(t)) return { action: "frost", target: "castle" };
   if (/\b(pics? de cristal|montagnes? (vides?|de glace|de cristal))\b/.test(t)) return { action: "frost", target: "peaks" };
+  if (/\b(cheval|destrier|jument|etalon|ecume)\b/.test(t) && !/\bcheval de troie\b/.test(t)) {
+    if (/\b(descend|descendre|pied a terre)\b/.test(t)) return { action: "steed", target: "off" };
+    if (/\b(glace|givre|solide|cristal)\b/.test(t)) return { action: "steed", target: "glace" };
+    if (/\b(eau|liquide|vague|mer)\b/.test(t)) return { action: "steed", target: "eau" };
+    if (/\b(monte|monter|chevauche|chevaucher|galope|galoper|selle)\b/.test(t)) return { action: "steed", target: "ride" };
+    return { action: "steed", target: "summon" };
+  }
+  if (/\b(rempart|barrage|mur)\b.*\b(marees?|glace|givre|vague|tsunami)\b|\b(arrete|arreter|stoppe|stopper|gele|geler|bloque|bloquer)\b.*\b(la |une )?(vague|tsunami)\b/.test(t))
+    return { action: "rampart", target: /\b(fond|fondre|enleve|retire|detruis)\b/.test(t) ? "melt" : "start" };
   if (/\btempete de neige\b/.test(t)) return { action: "frost", target: "storm" };
   if (/\bpont de glace\b/.test(t)) return { action: "frost", target: "bridge" };
   if (/\bsculptures? de glace\b/.test(t)) return { action: "frost", target: "sculpt" };
