@@ -22,6 +22,7 @@ import { RoyalEclipse } from "./game/eclipse";
 import { LuminousForest } from "./game/forest";
 import { MiniSub } from "./game/minisub";
 import { Meteor, FrozenTsunami } from "./game/cataclysm";
+import { FrostMagic, PEAKS } from "./game/frost";
 import { AirPilot } from "./game/airpilot";
 import { buildSecrets, TWIN } from "./world/imperialsecrets";
 initHolo();
@@ -339,6 +340,10 @@ async function boot() {
   const minisub = new MiniSub();
   minisub.build();
   (G as any).minisub = minisub;
+  const frost = new FrostMagic();
+  frost.build();
+  (G as any).frost = frost;
+  PLACES.push({ id: "frost-peaks", name: "les Pics de Cristal", pos: () => new THREE.Vector3(PEAKS[0].x, PEAKS[0].top + 0.1, PEAKS[0].z + PEAKS[0].P - 6), outdoor: true });
   const meteor = new Meteor();
   meteor.build();
   (G as any).meteor = meteor;
@@ -572,6 +577,7 @@ async function boot() {
       G.missions.saveNow();
     }
     ui.update(dt, t);
+    (G as any).camHook?.(dt); // caméras cinématiques (transformation, château de glace)
     if (ui.shake > 0) {
       G.camera.position.add(new THREE.Vector3((Math.random() - 0.5) * ui.shake, (Math.random() - 0.5) * ui.shake, (Math.random() - 0.5) * ui.shake));
       ui.shake = Math.max(0, ui.shake - dt * 1.5);

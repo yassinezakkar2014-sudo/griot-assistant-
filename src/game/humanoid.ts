@@ -1,6 +1,7 @@
 // Personnage articulé (joueur, autres joueurs, mannequins d'armure) : silhouette réaliste,
 // visage (yeux, iris, sourcils, nez, bouche, oreilles), mains, coiffures, tenues et accessoires.
 import * as THREE from "three";
+import { FROST_GOWNS, buildGown, frostSparkleTexture, type GownParts } from "./frostgowns";
 
 export interface Limb {
   upper: THREE.Group;
@@ -21,6 +22,8 @@ export interface Look {
   build: "fin" | "normal" | "costaud";
   height: number;
   acc: string[];
+  /** robe de givre (voir frostgowns.ts) */
+  gown?: string;
 }
 
 export const DEFAULT_LOOK: Look = { skin: 0x6b4630, hair: "degrade", hairColor: 0x121212, top: "tshirt", topColor: 0x1e4fd8, pants: 0x1a2236, shoes: 0x0b0b0f, eyes: 0x3a2414, build: "normal", height: 1, acc: [] };
@@ -48,6 +51,8 @@ export class Humanoid {
   private styleG = new THREE.Group();
   private accG = new THREE.Group();
   private skirt: THREE.Mesh | null = null;
+  private gownParts: GownParts | null = null;
+  private gownT = 0;
   lids: THREE.Mesh[] = [];
   private blinkT = 2 + Math.random() * 3;
   private idleT = Math.random() * 10;
@@ -236,7 +241,22 @@ export class Humanoid {
       this.meshes = this.meshes.filter((m) => m !== this.skirt);
       this.skirt = null;
     }
-    const top = this.outfit;
+    if (this.gownParts) {
+      for (const m of this.gownParts.meshes) m.parent?.remove(m);
+      this.meshes = this.meshes.filter((m) => !this.gownParts!.meshes.includes(m));
+      this.gownParts = null;
+    }
+    const top = this.outfit as THREE.MeshPhysicalMaterial;
+    const gown = l.gown ? FROST_GOWNS.find((g) => g.id === l.gown) : undefined;
+    top.iridescence = gown ? gown.irid : 0;
+    top.emissive.setHex(gown ? gown.sparkle : 0);
+    top.emissiveMap = gown ? frostSparkleTexture() : null;
+    top.emissiveIntensity = gown ? 0.3 : 1;
+    top.needsUpdate = true;
+    if (gown) {
+      this.gownParts = buildGown(gown, this.hips, this.torso, this.head);
+      this.meshes.push(...this.gownParts.meshes);
+    }
     if (l.top === "veste" || l.top === "costume") {
       const jacket = new THREE.MeshStandardMaterial({ color: new THREE.Color(l.topColor).multiplyScalar(0.55), roughness: 0.6 });
       for (const s of [-1, 1]) add(this.styleG, new THREE.BoxGeometry(0.11, 0.42, 0.02), jacket, s * 0.13, 0.24, -0.13).rotation.z = s * 0.08;
@@ -251,7 +271,7 @@ export class Humanoid {
       this.styleG.add(num);
       this.meshes.push(num);
     }
-    if (l.top === "robe" || l.top === "boubou") {
+    if (!gown && (l.top === "robe" || l.top === "boubou")) {
       this.skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.19, l.top === "boubou" ? 0.36 : 0.3, l.top === "boubou" ? 0.95 : 0.55, 24, 1, true), top);
       (this.skirt.material as THREE.Material).side = THREE.DoubleSide;
       this.skirt.position.y = l.top === "boubou" ? -0.42 : -0.22;
@@ -319,6 +339,14 @@ export class Humanoid {
   }
 
   /** Animation procédurale : speed en m/s, airborne pour le saut. */
+  /** matérialisation de la robe (plan de coupe qui monte) */
+  setGownClip(plane: THREE.Plane | null) {
+    for (const m of this.gownParts?.mats ?? []) {
+      m.clippingPlanes = plane ? [plane] : null;
+      m.needsUpdate = true;
+    }
+  }
+
   animate(dt: number, speed: number, airborne: boolean, sitting = false) {
     if (sitting) {
       this.legL.upper.rotation.x = this.legR.upper.rotation.x = Math.PI / 2;
@@ -329,6 +357,13 @@ export class Humanoid {
       return;
     }
     this.hips.position.y = 0.95;
+    if (this.gownParts) {
+      this.gownT += dt;
+      const cape = this.gownParts.cape;
+      if (cape) cape.rotation.x = 0.06 + Math.min(0.55, speed * 0.05) + (airborne ? 0.35 : 0) + Math.sin(this.gownT * 1.7) * 0.025;
+      const tex = frostSparkleTexture();
+      tex.offset.set(Math.sin(this.gownT * 0.3) * 0.02, this.gownT * 0.006);
+    }
     this.phase += dt * (2 + speed * 1.4);
     const amp = Math.min(1, speed / 6) * 0.75;
     const s = Math.sin(this.phase);

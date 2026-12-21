@@ -49,6 +49,15 @@ function clause(raw: string): Intent | null {
   if (/\b(pilote\w*|conduire|commandes? de|je conduis)\b.*\b(avion|airbus|boeing|jet prive|avion de ligne)\b|\bcommandant de bord\b/.test(t))
     return { action: "pilot_plane", target: /\b(quitte|descends|arrete|sors)\b/.test(t) ? "off" : t };
   // --- éclipse, wingsuit, forêt, mini sous-marin, courses spéciales, wagon-salon ---
+  // magie du givre
+  if (/\b(robe|robes|tenue|tenues|habit|vetement|vetements)\b.*\b(glace|givre|neige)\b|\bgarde robe (givree|de glace)\b/.test(t)) return { action: "frost", target: "wardrobe" };
+  if (/\bchateaux? de (glace|givre|cristal)\b/.test(t)) return { action: "frost", target: "castle" };
+  if (/\b(pics? de cristal|montagnes? (vides?|de glace|de cristal))\b/.test(t)) return { action: "frost", target: "peaks" };
+  if (/\btempete de neige\b/.test(t)) return { action: "frost", target: "storm" };
+  if (/\bpont de glace\b/.test(t)) return { action: "frost", target: "bridge" };
+  if (/\bsculptures? de glace\b/.test(t)) return { action: "frost", target: "sculpt" };
+  if (/\b(marche|marcher|courir) sur (l eau|la mer)\b/.test(t)) return { action: "frost", target: "walk" };
+  if (/\b(pouvoirs?|magie|magique)\b.*\b(glace|givre|neige)\b|\bmagie du givre\b/.test(t)) return { action: "frost", target: /\b(arrete|stop|enleve|retire|desactive)\b/.test(t) ? "off" : "on" };
   if (/\beclipse\b/.test(t)) return { action: "eclipse", target: /\b(arrete|stop|fin|coupe)\b/.test(t) ? "off" : "on" };
   if (/\b(classement|leaderboard|meilleurs temps|mes records)\b/.test(t)) return { action: "race", target: "board" };
   if (/\b(course|descente|parcours)\b.*\b(wingsuit|wing suit|planeur|chute libre)\b/.test(t)) return { action: "race", target: "planeur" };

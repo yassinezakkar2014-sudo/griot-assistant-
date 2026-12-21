@@ -534,6 +534,40 @@ export async function runAction(action: string, target?: string | null): Promise
       }
       return b.setTranslate(code);
     }
+    case "frost": {
+      const fr = (G as any).frost;
+      if (target === "off") return fr.toggle(false);
+      if (!fr.on && target !== "peaks" && target !== "castle") fr.toggle(true);
+      switch (target) {
+        case "wardrobe":
+          fr.wardrobe();
+          return "👗 Choisis ta robe de givre.";
+        case "castle": {
+          const near = fr.nearPeak();
+          if (near >= 0) {
+            fr.castlePanel(near);
+            return "🏰 Choisis le style de ton château de glace.";
+          }
+          return fr.goPeaks();
+        }
+        case "peaks":
+          return fr.goPeaks();
+        case "storm":
+          fr.stormStart();
+          return "🌨️ Tempête de neige !";
+        case "bridge":
+          fr.bridge();
+          return "🌉 Pont de glace !";
+        case "sculpt":
+          fr.sculpt();
+          return "❄️ Sculpture de glace !";
+        case "walk":
+          if (!fr.walk) fr.toggleWalk();
+          return "❄️ La mer gèle sous tes pas.";
+        default:
+          return fr.toggle(true);
+      }
+    }
     case "eclipse":
       return (G as any).eclipse.start(target !== "off");
     case "wingsuit": {

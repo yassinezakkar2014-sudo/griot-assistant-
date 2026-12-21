@@ -118,6 +118,18 @@ function list(): Act[] {
     { icon: "🔱", label: "Mission d'équipe : Sceaux célestes", fn: () => bus.emit("toast", { text: G.eye.sealHint() }) },
     { icon: "🙈", label: "Lancer un cache-cache", fn: () => bus.emit("toast", { text: G.eye.startHide() }) },
     { icon: "🎭", label: G.player.secret ? "Retirer l'identité secrète" : "Identité secrète", fn: () => (G.player.setSecret(!G.player.secret), bus.emit("toast", { text: G.player.secret ? "🎭 Identité secrète : les autres joueurs voient « Héros masqué »." : "Identité révélée." })) },
+    { icon: "❄️", label: (G as any).frost?.on ? "Endormir la magie du givre" : "Magie du givre", fn: () => bus.emit("toast", { text: (G as any).frost.toggle() }) },
+    ...((G as any).frost?.on
+      ? [
+          { icon: "💠", label: "Rafale de givre", key: "KeyG" },
+          { icon: "👣", label: "Pas de givre (marcher sur l'eau)", key: "KeyH" },
+          { icon: "🌨️", label: "Tempête de neige", key: "KeyN" },
+          { icon: "❄️", label: "Sculpture de glace", key: "Digit1" },
+          { icon: "🌉", label: "Pont de glace", key: "Digit2" },
+          { icon: "👗", label: "Robes de givre", key: "Digit3" },
+          { icon: "🏔️", label: "Pics de Cristal / château", key: "Digit4" }
+        ]
+      : []),
     { icon: "⚡", label: "Super vitesse", key: "KeyU" },
     { icon: "😀", label: "Emotes", key: "KeyB" },
     { icon: "🎥", label: "Vue 1re / 3e personne", key: "KeyV" }
