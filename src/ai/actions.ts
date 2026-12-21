@@ -568,6 +568,19 @@ export async function runAction(action: string, target?: string | null): Promise
           return fr.toggle(true);
       }
     }
+    case "steed": {
+      const st = (G as any).steed;
+      if (target === "off") return st.dismount(), "🐎 Tu descends d'Écume.";
+      if (target === "glace" || target === "eau") return st.model ? st.setForm(target) : st.summon(target);
+      if (target === "ride") return st.mount();
+      return st.summon();
+    }
+    case "rampart": {
+      const rp = (G as any).rampart;
+      if (target === "melt") return rp.melt();
+      if (rp.phase === "rise" || rp.phase === "run") return rp.freeze();
+      return rp.start();
+    }
     case "eclipse":
       return (G as any).eclipse.start(target !== "off");
     case "wingsuit": {
